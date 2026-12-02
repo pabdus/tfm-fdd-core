@@ -158,8 +158,10 @@ def test_c1_ventana_del_dpca_puntua_como_la_trayectoria():
 
 
 def test_c1_de_punta_a_punta_con_pca_y_dpca(tmp_path, rieth):
-    pytest.importorskip("cloudpickle")
-    pytest.importorskip("threadpoolctl")
+    from tfmfdd import cost
+
+    cost._importar_cloudpickle()       # el suelto o el de joblib, como measure_cost; si no, falla
+    import threadpoolctl               # noqa: F401  (llega con scikit-learn)
     out = tmp_path / "out"
     cfg = _cfg_pequeno(tmp_path, n_repeats_fit=1, n_warmup_fit=0, n_repeats_infer=1, n_warmup_infer=1)
     codigo = C1.ejecutar(["--config", str(cfg), "--root", str(rieth), "--out", str(out),
