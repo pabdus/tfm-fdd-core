@@ -24,6 +24,7 @@ Cubren, sin tocar ningun Parquet de Rieth:
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 
 import numpy as np
@@ -631,3 +632,107 @@ def test_p1_con_limites_protocolo_sidak_y_escalar_y_retardar(tmp_path, rieth_sin
     datos = provenance.read_provenance(out / P1.SALIDA)
     assert datos["extra"]["limites"] == {"fuente": "limites_protocolo", **LIMITES}
     assert datos["config"]["provisional"] is True
+
+
+# ======================================================= modo --metodo kpca (2026-11-19)
+
+def _decidida(tmp_path: Path) -> Path:
+    return _yaml(tmp_path, "decidida.yaml", _cfg_decidida(con_limites=True, con_parada=True))
+
+
+def test_p1_kpca_sin_el_csv_del_autoencoder_se_niega(tmp_path, monkeypatch, capsys, rieth_sintetico):
+    llamadas = _espiar_cargas(monkeypatch)
+    codigo = P1.ejecutar(["--config", str(_decidida(tmp_path)), "--root", str(rieth_sintetico),
+                          "--out", str(tmp_path / "out"), "--n-ids", "8", "--metodo", "kpca"])
+    assert codigo == 2 and "P1_piloto_varianza_runs.csv" in capsys.readouterr().err
+    assert llamadas == [] and not (tmp_path / "out" / P1.SALIDA_KPCA).exists()
+
+
+def test_p1_kpca_con_epocas_max_se_niega(tmp_path, capsys, rieth_sintetico):
+    codigo = P1.ejecutar(["--config", str(_decidida(tmp_path)), "--root", str(rieth_sintetico),
+                          "--out", str(tmp_path / "out"), "--metodo", "kpca", "--epocas-max", "2"])
+    assert codigo == 2 and "--epocas-max" in capsys.readouterr().err
+
+
+def test_p1_kpca_sin_limites_protocolo_se_niega_sin_abrir_datos(tmp_path, monkeypatch, capsys):
+    """El KPCA solo tiene limite empirico: con limites_protocolo en null (provisional) no hay KPCA."""
+    llamadas = _espiar_cargas(monkeypatch)
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / P1.SALIDA_RUNS).write_text("x\n", encoding="utf-8")
+    prov = _yaml(tmp_path, "prov.yaml",
+                 {**PROVISIONAL, "particion": {"rieth": {"normales_ajuste": 5, "normales_calibracion": 3}}})
+    codigo = P1.ejecutar(["--config", str(_baseline_en_null(tmp_path)), "--provisional", str(prov),
+                          "--root", str(tmp_path / "rieth"), "--out", str(tmp_path / "out"), "--metodo", "kpca"])
+    assert codigo == 2 and "kpca" in capsys.readouterr().err and llamadas == []
+
+
+def test_comprobar_baselines_exacto_tras_leer_el_csv(tmp_path):
+    """Numeros cuyo ultimo bit cambia con el lector por defecto de pandas: la comparacion exacta
+    pasa con round_trip, y una diferencia real de un solo bit se detecta."""
+    rng = np.random.default_rng(20261119)
+    res = pd.DataFrame({"method": ["pca"] * 50 + ["kpca"] * 50, "faultNumber": [3] * 100,
+                        "simulationRun": list(range(1, 51)) * 2,
+                        "fdr": rng.random(100), "far": rng.random(100) / 3, "far_gemela": rng.random(100) / 7})
+    ruta = tmp_path / "runs.csv"
+    res.to_csv(ruta, index=False)
+    assert P1.comprobar_baselines(res, ruta) == []
+    otro = res.copy()
+    otro.loc[3, "far"] = np.nextafter(otro.loc[3, "far"], 1.0)
+    assert P1.comprobar_baselines(otro, ruta) == ["far: 1 de 50 filas distintas"]
+    assert "no esta" in P1.comprobar_baselines(res, tmp_path / "no.csv")[0]
+    # Filas de mas o de menos, y un NaN frente a un numero: tambien son diferencias.
+    mas = pd.concat([res, res.iloc[[0]].assign(simulationRun=999)], ignore_index=True)
+    assert "no son las mismas" in P1.comprobar_baselines(mas, ruta)[0]
+    con_nan = res.copy()
+    con_nan.loc[5, "fdr"] = np.nan
+    assert P1.comprobar_baselines(con_nan, ruta) == ["fdr: 1 de 50 filas distintas"]
+
+
+def test_p1_kpca_despues_del_autoencoder(tmp_path, rieth_sintetico, capsys):
+    """El modo kpca escribe sus seis celdas aparte, no toca los CSV del autoencoder y deja dicho en la
+    procedencia que PCA y DPCA salieron identicos. Si alguien cambia un baseline del CSV del
+    autoencoder, no escribe nada."""
+    pytest.importorskip("torch")
+    import subprocess
+    import sys
+
+    def cli(*extra):
+        # En un subproceso, como desde PowerShell: el autoencoder y el KPCA no dejan memoria
+        # retenida en el proceso de pytest (las pruebas de cost.measure la miden entera).
+        r = subprocess.run([sys.executable, str(RAIZ / "experiments" / "P1_piloto_varianza.py"), *comun, *extra],
+                           capture_output=True, text=True, cwd=tmp_path,
+                           env={**os.environ, "PYTHONPATH": str(RAIZ)})
+        return r.returncode, r.stderr
+
+    cfg, out = _decidida(tmp_path), tmp_path / "out"
+    comun = ["--config", str(cfg), "--root", str(rieth_sintetico), "--out", str(out), "--n-ids", "8"]
+    assert cli("--epocas-max", "2")[0] == 0
+    antes = {n: provenance.file_sha256(out / n) for n in (P1.SALIDA, P1.SALIDA_RUNS)}
+    assert cli("--metodo", "kpca")[0] == 0
+    assert {n: provenance.file_sha256(out / n) for n in antes} == antes
+    celdas = pd.read_csv(out / P1.SALIDA_KPCA)
+    assert len(celdas) == 6 and (celdas["method"] == "kpca").all()
+    assert set(celdas["baseline"]) == {"pca", "dpca"} and set(celdas["faultNumber"]) == {3, 9, 15}
+    assert (celdas["metodo"] == "kpca").all() and (celdas["kpca_limit_source"] == "holdout").all()
+    assert "fdr_mean_kpca" in celdas and "ae_limit" not in celdas and "torch_threads" not in celdas
+    # Con que KPCA (revision independiente del 19/11): el principal, al alpha del protocolo, ajustado
+    # con TODAS las normales de ajuste (no solo las del entrenamiento del AE) y calibrado con las reservadas.
+    fila = celdas.iloc[0]
+    assert fila["kpca_width_rule"] == "mediana_d2" and fila["kpca_variance"] == 0.85
+    assert fila["kpca_alpha"] == fila["alpha"] == 0.99
+    assert fila["kpca_n_fit"] == fila["normales_ajuste"] * data.N_SAMPLES_RIETH["train"]
+    assert fila["kpca_n_cal"] == fila["normales_calibracion"] * data.N_SAMPLES_RIETH["train"]
+    assert np.isfinite(celdas["sigma_upper"]).all()
+    runs = pd.read_csv(out / P1.SALIDA_RUNS_KPCA)
+    assert set(runs["method"]) == {"kpca", "pca", "dpca"} and len(runs) == 4 * 8 * 3
+    comp = provenance.read_provenance(out / P1.SALIDA_KPCA)["extra"]["comprobacion_baselines"]
+    assert comp["resultado"] == "identicos" and comp["sha256"] == provenance.file_sha256(out / P1.SALIDA_RUNS, text=True)
+    # Un baseline cambiado en el CSV del autoencoder: no se escribe nada nuevo.
+    for n in (P1.SALIDA_KPCA, P1.SALIDA_RUNS_KPCA):
+        (out / n).unlink()
+    previo = pd.read_csv(out / P1.SALIDA_RUNS)
+    previo.loc[previo["method"] == "pca", "far"] += 0.001
+    previo.to_csv(out / P1.SALIDA_RUNS, index=False)
+    codigo, err = cli("--metodo", "kpca")
+    assert codigo == 3 and "no salen identicos" in err
+    assert not (out / P1.SALIDA_KPCA).exists() and not (out / P1.SALIDA_RUNS_KPCA).exists()

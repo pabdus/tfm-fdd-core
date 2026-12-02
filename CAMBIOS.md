@@ -2,6 +2,32 @@
 
 Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la norma del paquete común: un cambio se anuncia y se dice qué hay que recalcular. Una cifra calculada con una versión anterior no se cita junto a las de esta sin recalcularla, o sin decir con qué versión salió.
 
+## Sin publicar
+
+### Adenda: el KPCA en la hipótesis y en las ablaciones (19 de noviembre de 2026)
+
+Las piezas A a G de la hoja `Revisiones_E2/Decision_KPCA_Hipotesis_17nov/` (fila del 2026-11-19 en `docs/decisiones.md`). Va con el código del KPCA en la etiqueta v0.5, antes del P1 ampliado y de cualquier ejecución confirmatoria.
+
+- `configs/baseline.yaml` y su copia: claves nuevas con valor `hipotesis.metodos` (`[ae, kpca]`: doce comparaciones), `ablaciones.brazos_factor1_kpca` (el KPCA en el factor 1, con su SPE y el brazo secundario `reservada_14`) y `sensibilidad_ancho_kpca` (la rejilla descriptiva del ancho, solo con normales y sin FDR). Cambian los comentarios de `contrastes.lateralidad`, `hipotesis.unidad_replica`, `hipotesis.baselines_secundarios`, `hipotesis.fallos_control` (16 entradas), `datos.regla_n.sigma_ref` (doce celdas), `kpca`, `ablaciones`, `ablaciones.familia_holm` (cinco contrastes), `ablaciones.brazos_factor1` y `compromiso.deteccion.candidatos`. Ninguna clave anterior cambia de valor; siguen 30 en null.
+- `docs/decisiones.md`: la fila y el recuento.
+- `docs/reglas_de_medida.md`: el párrafo de la hipótesis (doce comparaciones, los mismos controles por par, cuatro métodos por réplica).
+- `tfmfdd/stats.py`: `hypothesis_verdict(..., methods=None)`. Sin `methods`, igual que antes (la familia de seis). Con `methods=("ae", "kpca")`, la familia declarada es cada método frente a cada baseline en 3, 9 y 15 (doce), Holm sobre las doce, y cada par (método, baseline) tiene que traer los mismos fallos de control; si no, el veredicto no puede ser "apoya".
+- `tfmfdd/stats.py`: `declared_methods(cfg)`, nuevo, lee `hipotesis.metodos` con `config.require`. Es lo que el cálculo confirmatorio pasa como `methods`: sin `methods`, una familia de seis de un solo método todavía puede salir "apoya" (la de la v0.4). Con `methods`, además de los controles que faltan, se rechazan los controles de pares que no están en la familia y los repetidos.
+- `KPCAMonitor.from_config` se niega también si el bloque `kpca` trae claves de más o de menos, si `kpca.componentes` no es `pca.variance`, si `kpca.ancho_sensibilidad` no es un número positivo o si `quantile_method` es desconocido (revisión independiente del 19/11).
+- `experiments/P1_piloto_varianza.py`: `--metodo kpca` calcula las seis celdas del KPCA con los mismos datos, reparto y baselines, sin torch, en `P1_piloto_varianza_kpca.csv` y su `_runs`. Antes de escribir comprueba que PCA y DPCA salen idénticos, simulación a simulación (fdr, far y far de la gemela), al CSV por simulación del autoencoder de la misma carpeta; si no está, no empieza (código 2), y si no coinciden, no escribe nada (código 3). El modo por defecto (`--metodo ae`) no cambia: con los mismos datos sintéticos da los dos CSV idénticos, byte a byte, a los del P1 de la v0.4.
+- Pruebas: `tests/test_adenda_kpca_hipotesis_19nov.py`, nuevo (15 pruebas: las claves, la fila, la potencia de Holm con R = 12, `declared_methods` y el veredicto de doce); `tests/test_p1_piloto_varianza.py`, cinco pruebas más del modo kpca (una de ellas en un subproceso, para no dejar memoria retenida en el proceso de pytest, que las pruebas de `cost.measure` miden entera).
+
+**Qué resultados quedan afectados:** el piloto P1. Su CSV del 9/11 (seis celdas del autoencoder) no cambia y no se recalcula; la n se fija con las doce celdas cuando corra el modo kpca. Ningún resultado de desarrollo ni la verificación frente a Yin et al. (2012).
+
+### Código del KPCA (19 de noviembre de 2026)
+
+`tfmfdd/kpca.py`, nuevo: `KPCAMonitor`, el monitor KPCA con la configuración del bloque `kpca` (adenda del 4 de noviembre de 2026), y `median_sq_distance`. Núcleo RBF, ancho por la mediana de las distancias al cuadrado entre los pares de muestras de ajuste estandarizadas (o un número, para el brazo de c = 520), componentes por la varianza acumulada del núcleo centrado, el SPE del espacio de características calculado entero y el límite empírico, con normales reservadas o en muestra (los dos brazos del factor 1). `KPCAMonitor.from_config` lee el bloque con `config.require` y se niega si trae un valor que el código no implementa. El parámetro `width_scale` solo sirve para la rejilla descriptiva del ancho. No cambia ningún otro módulo ni el yaml.
+
+- Pruebas: `tests/test_kpca.py`, nuevo (17 pruebas): el ancho, la regla de los componentes y el SPE coinciden con las reglas de referencia de `tests/test_adenda_kpca_04nov.py`; los límites y los dos modos de calibración; el SPE acotado lejos de las normales; los bloques al puntuar y el determinismo; el T² de Choi et al. (2005); el acercamiento al PCA lineal con un ancho muy grande; el escalador externo; la lectura del bloque.
+- Coste medido (contenedor de 2 núcleos, datos sintéticos de 52 variables): con 7.000 muestras de ajuste y 10.000 de calibración, entre 50,5 y 60,4 s según la carga del contenedor y un pico de 2,15 GB (2,23 GB con la primera versión del cálculo del ancho); puntuar una simulación de prueba (960 muestras), de 0,16 a 0,24 s.
+
+**Qué resultados quedan afectados:** ninguno. El KPCA no se había ejecutado nunca con el paquete; los resultados de desarrollo del ancho (`Revisiones_E2/Decision_KPCA_Ancho_04nov/`) salieron con guiones propios y no se recalculan.
+
 ## v0.4 (9 de noviembre de 2026)
 
 Publica en una sola versión, con la etiqueta `v0.4`, las siete entradas que hasta ahora figuraban como "Sin publicar", incluida la adenda de la configuración del KPCA: la etiqueta de esta versión es la del prerregistro y cubre también esa adenda (acta de decisiones del 26/10, secciones 22 y 23). No cambia ningún cálculo respecto a esas entradas: solo el número de versión (`pyproject.toml` y `tfmfdd/__init__.py`), la instalación del `README.md` y la comprobación de `docs/entorno.md`.

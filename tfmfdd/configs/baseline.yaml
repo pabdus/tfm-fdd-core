@@ -66,7 +66,7 @@ contrastes:                # (v0.3)
   lateralidad: dos_unilaterales  # (2026-10-15) dos unilaterales al alfa_contrastes cada
                            # uno, intervalo de Hodges-Lehmann al 1 - 2 alfa (lo implementado
                            # en stats.non_superiority_test); la refutacion lleva Holm y el
-                           # apoyo exige las seis (hypothesis_verdict). La otra opcion era
+                           # apoyo exige todas (hypothesis_verdict). La otra opcion era
                            # bilateral (cada cola al 2,5 %, intervalo al 95 %)
   no_contrastables: cuentan_con_p_1  # (2026-10-18) comparaciones no contrastables (menos
                            # de 5 unidades validas, simulaciones o replicas segun el
@@ -88,7 +88,8 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
   mayor_es_mejor: true     # (2026-10-15) sentido de la ventaja (higher_is_better)
   unidad_replica:          # (2026-11-03) en Rieth, el diseno anidado del factor 1
                            # (ablaciones.unidad_replica): la replica r de
-                           # particion.rieth.reparto ajusta PCA, DPCA y el autoencoder y
+                           # particion.rieth.reparto ajusta PCA, DPCA, el autoencoder y el
+                           # KPCA (2026-11-19) y
                            # evalua solo su grupo r de simulaciones de prueba (los n mod R
                            # que sobran no entran). En cada comparacion, paired_advantage
                            # dentro del grupo, la media por replica y non_superiority_test
@@ -101,6 +102,11 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
     unidad: replicate
     grupos_prueba: ablaciones.unidad_replica.grupos_prueba  # los mismos grupos
     agregado: media        # la ventaja de la replica: la media de las de sus simulaciones
+  metodos: [ae, kpca]      # (2026-11-19) los metodos no lineales o profundos de la familia:
+                           # cada uno frente a cada baseline en 3, 9 y 15, doce
+                           # comparaciones, Holm sobre las doce y apoyo solo si las doce
+                           # apoyan (hypothesis_verdict(..., methods=...)). El kpca, con su
+                           # SPE y el bloque kpca. Antes, solo el autoencoder (seis)
   baselines:               # (2026-10-18) que son "PCA" y "DPCA" en la familia (DIS-10):
                            # el SPE, el error de reconstruccion de un autoencoder lineal,
                            # frente al del autoencoder; el DPCA con 2 retardos (V1, S6).
@@ -108,8 +114,9 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
                            # pca.variance. Formato de experiments/P1_piloto_varianza.py
     - {nombre: pca, estadistico: spe, lags: 0}
     - {nombre: dpca, estadistico: spe, lags: 2}
-  baselines_secundarios:   # (2026-10-18) analisis secundario declarado: las mismas seis
-                           # comparaciones (autoencoder frente a PCA y DPCA en 3, 9 y 15)
+  baselines_secundarios:   # (2026-10-18) analisis secundario declarado: las mismas doce
+                           # comparaciones (hipotesis.metodos frente a PCA y DPCA en 3, 9 y
+                           # 15; doce desde el 2026-11-19; el kpca, con su SPE)
                            # con estos estadisticos, los mismos contrastes (fila 27), el
                            # mismo n y la misma unidad (hipotesis.unidad_replica), en una
                            # tabla aparte del capitulo 4 y FUERA del veredicto. Con las
@@ -121,9 +128,10 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
       - {nombre: pca_t2_o_spe, estadistico: t2_o_spe, lags: 0}
       - {nombre: dpca_t2_o_spe, estadistico: t2_o_spe, lags: 2}
     holm: por_estadistico  # (2026-10-25) p ajustados por Holm dentro de cada bloque de
-                           # seis comparaciones, uno por estadistico (T2 y regla T2 o SPE),
+                           # doce comparaciones, uno por estadistico (T2 y regla T2 o SPE),
                            # como la familia principal; solo para leerlos, no deciden nada.
-                           # La otra opcion era un bloque de doce
+                           # La otra opcion era un bloque de veinticuatro (de doce con
+                           # solo el autoencoder)
   fallos_control:          # (2026-10-18) fallos en los que se espera deteccion (parrafo
                            # 368). Regla: FDR de PCA y de DPCA entre el 20 % y el 80 % en la
                            # Tabla 4 de Yin et al. (2012), sin el 21 (no esta en Rieth); los
@@ -131,10 +139,12 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
     fallos: [5, 10, 16, 20]
     regla: {tabla: configs/referencias/yin2012_tablas_transcripcion.csv, tabla_yin: 4,
             metodos: [PCA, DPCA], fdr_min: 20.0, fdr_max: 80.0, excluidos: [21]}
-    si_falla: sin_apoyo    # un control se supera si el autoencoder y el baseline detectan
+    si_falla: sin_apoyo    # un control se supera si el metodo y el baseline detectan
                            # por encima de su FAR (deteccion.suelo); si alguno falla, el
                            # veredicto no puede ser "apoya"; los controles no entran en
-                           # Holm ni refutan (hypothesis_verdict, punto 6). Son 8 entradas,
+                           # Holm ni refutan (hypothesis_verdict, punto 6). Son 16 entradas
+                           # (cada metodo de hipotesis.metodos frente a PCA y DPCA; 8 hasta el
+                           # 2026-11-19),
                            # con las mismas simulaciones de prueba, el mismo n y la misma
                            # unidad (hipotesis.unidad_replica)
   tabla_ventajas_publicadas: configs/referencias/ventajas_publicadas.csv  # (2026-10-26)
@@ -145,7 +155,9 @@ hipotesis:                 # familia confirmatoria (parrafos 348, 349 y 368); la
                            # con stats.published_advantage_test, sobre las medias de replica
                            # de hipotesis.unidad_replica, y se reporta como
                            # informacion (la diferencia con su intervalo): no entra en el
-                           # veredicto. Ver configs/referencias/LEEME_ventajas_publicadas.md
+                           # veredicto. Ver configs/referencias/LEEME_ventajas_publicadas.md.
+                           # Las seis comparaciones del KPCA (2026-11-19) no tienen fila
+                           # comparadora: se reportan sin ella y se dice asi
 
 deteccion:                 # (v0.3)
   ventana_far_normal: [160, null]  # (2026-10-15) muestras 161 a 960 de test_fault00,
@@ -228,7 +240,9 @@ particion:
                             # puntos (fila 25)
     replicas_ajuste: 12     # regla: grupos de 34 normales que caben sin solaparse en
                             # data.unseen_runs("train", 0), con un minimo de 8 (con Holm
-                            # sobre 4 contrastes hace falta R >= 8; informe 06, 2.3). Con
+                            # sobre 4 contrastes hace falta R >= 8; informe 06, 2.3; con
+                            # los 5 del factor 1 y las 12 de la hipotesis, R >= 8 sigue
+                            # bastando, fila del 2026-11-19). Con
                             # RIETH_SEEN_PENDING cerrado (2026-10-21) quedan 408 libres
     reparto: subsample_disjunto_y_split_runs  # (2026-10-18) que normales van a cada
                             # replica: ablation.subsample_runs(data.unseen_runs("train",
@@ -249,7 +263,8 @@ datos:
                             # las normales 1 a 40 de train_fault00 (fila del 2026-10-18 que
                             # enmienda la 29), despues de la etiqueta y antes de cualquier
                             # ejecucion confirmatoria
-    sigma_ref: max_sigma_upper_95  # maximo, en las seis celdas, de la cota superior
+    sigma_ref: max_sigma_upper_95  # maximo, en las doce celdas de la familia (2026-11-19;
+                            # antes, seis), de la cota superior
                             # unilateral al 95 % de sigma (columna sigma_upper de P1)
     peldanos:               # el primero cuyo umbral cumpla sigma_ref; el ultimo, sin umbral;
                             # sqrt(n) / sigma_ref >= 200 en cada peldano hasta 0,10
@@ -304,7 +319,8 @@ limites_protocolo:          # (2026-10-18) Los valores de pca de arriba son los 
                             # p. 1570) y de la configuracion principal de V1 (imp_monitor,
                             # decision 7)
 
-kpca:                       # (2026-11-04) configuracion del KPCA de compromiso.deteccion: la
+kpca:                       # (2026-11-04) configuracion del KPCA de compromiso.deteccion y,
+                            # desde el 2026-11-19, de la hipotesis y del factor 1: la
                             # adenda que pide la fila del 2026-11-04 que precisa el compromiso
                             # (acta del 26/10, secciones 17 a 22). Elegida solo con normales de
                             # desarrollo, sin fallos del TEP y sin margen de eleccion (regla
@@ -345,7 +361,8 @@ ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre
                             # regla_equivalencia valen para los cuatro factores; el factor
                             # 1 se fijo del 2026-10-26 al 2026-10-29 (filas de esas fechas);
                             # la metrica, los brazos, la unidad y la familia de los factores
-                            # 2 a 4 van en sus adendas
+                            # 2 a 4 van en sus adendas, que declaran tambien el KPCA
+                            # (2026-11-19)
   unidad_replica:           # (2026-10-28) factor 1: diseno anidado. Cada replica de ajuste
                             # se evalua sobre su propio grupo de simulaciones de prueba,
                             # disjunto de los de las demas, y el contraste es
@@ -362,7 +379,8 @@ ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre
                             # gemelas van juntas
   familia_holm: por_factor  # (2026-10-29) una familia por factor. En el factor 1, los 4
                             # contrastes del brazo sucio principal (brazos_factor1) en la
-                            # FAR, para PCA y DPCA con T2 y SPE (compare_arms con
+                            # FAR, para PCA y DPCA con T2 y SPE, y desde el 2026-11-19 el
+                            # quinto, el KPCA con su SPE (compare_arms con
                             # family=()); fuera de Holm, los brazos secundarios, la regla
                             # T2 o SPE y las metricas exploratorias
   regla_equivalencia: effect_test  # (2026-10-29) la de stats.effect_test, con el delta de
@@ -381,7 +399,8 @@ ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre
   estimanda_factor3: null   # detectores: FAR externa u optimismo de la FAR interna
   brazo_sucio_factor2: null # S1 (ajuste y prueba juntos), S2 (cada simulacion con sus
                             # propios estadisticos) o los dos (parrafo 284)
-  brazos_factor1:           # (2026-10-29) PCA y DPCA (OE1); los del autoencoder, con las
+  brazos_factor1:           # (2026-10-29) PCA y DPCA (OE1; el KPCA, en brazos_factor1_kpca,
+                            # 2026-11-19); los del autoencoder, con las
                             # claves del OE3
     limpio: limites_protocolo  # cuantil empirico sobre las normales de calibracion
     sucio_principal: en_muestra_mismo_estimador  # el mismo estimador sobre el estadistico
@@ -393,6 +412,12 @@ ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre
                             # replica (2026-11-03)
     estadisticos: [t2, spe] # los del brazo principal y de Holm; la regla T2 o SPE
                             # (sidak), exploratoria
+  brazos_factor1_kpca:      # (2026-11-19) el KPCA en el factor 1: los brazos limpio y sucio
+                            # principal de brazos_factor1 (KPCAMonitor.fit con X_cal o con
+                            # calibration="in_sample"), solo con su SPE; de los secundarios,
+                            # solo reservada_14 (los otros son limites parametricos de PCA)
+    estadisticos: [spe]
+    secundarios: [reservada_14]
 
 compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de mejor
                             # compromiso, uno por tarea (parrafos 342, 349 y 369), sobre una
@@ -435,8 +460,9 @@ compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de 
                             # solo como figura
   deteccion:                # familias 1 y 3
     candidatos:             # lista cerrada, una configuracion por metodo: la de la hipotesis
-                            # para PCA, DPCA y el autoencoder; el KPCA, que no esta en ella, con
-                            # la del bloque kpca. Los cuatro se ajustan y calibran en cada
+                            # para PCA, DPCA y el autoencoder; el KPCA, con la del bloque kpca
+                            # (desde el 2026-11-19 tambien en la hipotesis). Los cuatro se
+                            # ajustan y calibran en cada
                             # replica de particion.rieth.reparto y evaluan su grupo de prueba.
                             # La lista solo cambia con una adenda con fecha y etiqueta antes de
                             # la primera ejecucion confirmatoria de deteccion; lo que se ejecute
@@ -444,7 +470,7 @@ compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de 
                             # SPE de PCA y DPCA, solo en la figura
       - {nombre: pca, familia: 1}   # hipotesis.baselines (el SPE)
       - {nombre: dpca, familia: 1}  # hipotesis.baselines (el SPE, con 2 retardos)
-      - {nombre: kpca, familia: 1}  # sin codigo todavia; su configuracion, en el bloque kpca
+      - {nombre: kpca, familia: 1}  # codigo: tfmfdd.kpca (2026-11-19); config., bloque kpca
                             # (adenda del 2026-11-04, antes de la primera ejecucion
                             # confirmatoria de deteccion). Su brazo de sensibilidad
                             # (kpca.ancho_sensibilidad) va fuera del criterio
@@ -513,5 +539,18 @@ robustez:                   # (v0.3) PENDIENTE. Adaptacion del indice de Bernal-
   metrica_diagnostico: null # eq3 | one_minus_macro_f1
   limite: null              # fijo o recalibrado en cada nivel
   confianza: null
+
+sensibilidad_ancho_kpca:    # (2026-11-19) rejilla descriptiva del ancho (observacion del
+                            # director a la E2). Solo normales y sin ninguna FDR; no puede
+                            # cambiar kpca.ancho. Datos del P1 (reparto de las normales 1 a
+                            # 40: ajuste con las 14 y calibracion con las 20) y evaluacion en
+                            # test_fault00, simulaciones 1 a 20, deteccion.ventana_far_normal.
+                            # Se reporta por ancho: componentes, el analisis cualitativo de
+                            # Bernal-de-Lazaro et al. (2022, pp. 265-266), la FAR con el
+                            # limite reservado y con el limite en muestra, y el coste. Va
+                            # despues de la etiqueta y la declara la adenda del factor 1
+  multiplos_mediana: [0.25, 0.5, 1.0, 2.0, 4.0]  # KPCAMonitor(width_scale=...)
+  anchos_fijos: [520.0]     # kpca.ancho_sensibilidad
+  fdr: ninguna
 
 fallos_dificiles: [3, 9, 15]  # se reportan siempre por separado

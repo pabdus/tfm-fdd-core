@@ -52,6 +52,19 @@ Que hace, con la configuracion de configs/baseline.yaml (`tfmfdd.config`):
    (`stats.hodges_lehmann`, que no la supone), el nivel del contraste de la
    fila 27 de docs/decisiones.md: dos unilaterales al 5 %.
 
+Con --metodo kpca (2026-11-19, adenda del KPCA en la hipotesis, pieza E). La
+familia de la hipotesis tiene dos metodos (hipotesis.metodos: ae y kpca) y
+datos.regla_n.sigma_ref es el maximo en las doce celdas. Este modo calcula las
+seis del KPCA con los MISMOS datos, reparto, semilla y baselines que el del
+autoencoder: el KPCA (`tfmfdd.kpca.KPCAMonitor.from_config`, el bloque kpca) se
+ajusta con las normales de ajuste y se calibra con las reservadas, como PCA y
+DPCA, sin torch. Escribe P1_piloto_varianza_kpca.csv y su _runs, aparte, y no
+toca los del autoencoder. Antes de escribir comprueba que PCA y DPCA salen
+identicos, simulacion a simulacion (fdr, far y far de la gemela), a los del CSV
+del autoencoder de la misma carpeta; si no esta o no coinciden, no escribe nada.
+Asi las doce celdas comparten la misma base aunque se calculen en dos
+ejecuciones.
+
 Lo que NO hace. No decide delta ni la aplica; no aplica la regla de n (la fija
 el prerregistro con la cota superior que este CSV reporta); no contrasta la
 hipotesis; no da ninguna cifra confirmatoria. Es un piloto sobre simulaciones
@@ -142,6 +155,7 @@ import pandas as pd
 from scipy import stats as sps
 
 from tfmfdd import config, data, limits, metrics, provenance, stats
+from tfmfdd.kpca import KPCAMonitor
 from tfmfdd.pca import SPE_METHODS, T2_METHODS, PCAMonitor
 from tfmfdd.preprocessing import Scaler
 
@@ -162,6 +176,9 @@ METRICAS = ("fdr", "exceso_far_gemela")
 ESTADISTICOS = ("t2", "spe", "t2_o_spe")
 #: Nombre del autoencoder en la columna method.
 METODO_AE = "ae"
+#: Metodo del modo --metodo kpca (hipotesis.metodos, 2026-11-19).
+METODO_KPCA = "kpca"
+METODOS = (METODO_AE, METODO_KPCA)
 #: Hiperparametros del autoencoder del C00 en Rieth (celdas 14 y 36 del cuaderno):
 #: declarados, no ajustados. --epocas-max los cambia solo para pruebas de humo.
 HP_AE = {"capas": (32, 16), "lr": 1e-3, "lote": 64, "epocas_max": 200, "paciencia": 15,
@@ -174,6 +191,11 @@ NIVEL_HL = 0.90
 #: Nombres de los ficheros de salida.
 SALIDA = "P1_piloto_varianza.csv"
 SALIDA_RUNS = "P1_piloto_varianza_runs.csv"
+#: Salidas del modo --metodo kpca: aparte, para no tocar las del autoencoder.
+SALIDA_KPCA = "P1_piloto_varianza_kpca.csv"
+SALIDA_RUNS_KPCA = "P1_piloto_varianza_kpca_runs.csv"
+#: Columnas de los baselines que tienen que coincidir con el CSV del autoencoder.
+COLUMNAS_BASELINE = ("fdr", "far", "far_gemela")
 #: Manifiesto de la carpeta de Rieth (nombre, bytes, sha256 por linea).
 MANIFIESTO = "SHA256SUMS.txt"
 #: Limites del resultado (limites_protocolo, fijados el 2026-10-18). En null
@@ -690,9 +712,62 @@ def ajustar_autoencoder(cfg: dict, normales: pd.DataFrame, ids: dict, hp: dict, 
             "torch_threads": int(torch.get_num_threads())}
 
 
-def evaluar(decisiones: dict, cfg: dict, modelos: dict, ae: dict, fallos, ids_prueba, root,
+def ajustar_kpca(cfg: dict, normales: pd.DataFrame, ids: dict) -> KPCAMonitor:
+    """El KPCA del bloque kpca: ajuste con las normales de ajuste, limite con las reservadas.
+
+    Las mismas normales que PCA y DPCA (ids["ajuste"] y ids["cal"]); el escalador,
+    el del propio KPCAMonitor, ajustado solo con las de ajuste (regla 2).
+    """
+    ajuste = normales[normales["simulationRun"].isin(ids["ajuste"])]
+    cal = normales[normales["simulationRun"].isin(ids["cal"])]
+    return KPCAMonitor.from_config(cfg).fit(data.values(ajuste), data.values(cal), calibration="holdout")
+
+
+def puntuador_ae(ae: dict):
+    """(nombre, funcion X -> (estadistico, limite)) del autoencoder."""
+    return METODO_AE, lambda X: (error_reconstruccion(ae["red"], ae["escalador"].transform(X)), ae["umbral"])
+
+
+def puntuador_kpca(kpca: KPCAMonitor):
+    """(nombre, funcion X -> (SPE, limite)) del KPCA."""
+    return METODO_KPCA, lambda X: (kpca.score(X)[1], kpca.spe_limit_)
+
+
+def comprobar_baselines(res: pd.DataFrame, ruta_runs_ae: Path) -> list[str]:
+    """Diferencias de PCA y DPCA con el CSV por simulacion del autoencoder (vacia si coinciden).
+
+    Compara, por (metodo, fallo, simulacion), las columnas COLUMNAS_BASELINE de los
+    baselines. Sin tolerancia: son el mismo calculo con los mismos datos, y el CSV
+    se lee de forma que cada numero vuelva exactamente como se escribio.
+    """
+    if not ruta_runs_ae.exists():
+        return [f"no esta {ruta_runs_ae}: sin el CSV del autoencoder no se puede comprobar la base"]
+    # round_trip: el lector por defecto puede devolver otro ultimo bit (del orden de 1e-17)
+    # y una comparacion exacta fallaria sin que el calculo haya cambiado.
+    previo = pd.read_csv(ruta_runs_ae, float_precision="round_trip")
+    bases = sorted(set(res["method"]) - {METODO_KPCA})
+    clave = ["method", "faultNumber", "simulationRun"]
+    a = res[res["method"].isin(bases)].set_index(clave)[list(COLUMNAS_BASELINE)].sort_index()
+    b = previo[previo["method"].isin(bases)].set_index(clave)[list(COLUMNAS_BASELINE)].sort_index()
+    if not a.index.equals(b.index):
+        return [f"las filas de {', '.join(bases)} no son las mismas ({len(a)} frente a {len(b)})"]
+    problemas = []
+    for col in COLUMNAS_BASELINE:
+        x, y = a[col].to_numpy(dtype=float), b[col].to_numpy(dtype=float)
+        distintas = ~((x == y) | (np.isnan(x) & np.isnan(y)))
+        if distintas.any():
+            problemas.append(f"{col}: {int(distintas.sum())} de {len(x)} filas distintas")
+    return problemas
+
+
+def evaluar(decisiones: dict, cfg: dict, modelos: dict, principal, fallos, ids_prueba, root,
             maximo: int) -> pd.DataFrame:
-    """Una fila por metodo, fallo (0 y los pedidos) y simulacion, con las columnas de evaluate_run."""
+    """Una fila por metodo, fallo (0 y los pedidos) y simulacion, con las columnas de evaluate_run.
+
+    principal es (nombre, funcion X -> (estadistico, limite)): el autoencoder
+    (puntuador_ae) o el KPCA (puntuador_kpca).
+    """
+    nombre_principal, puntuar = principal
     onset_test = data.fault_onset("test", "rieth")
     deteccion = {"k": config.require(cfg, "protocolo.k_alarmas"),
                  "sample_minutes": config.require(cfg, "protocolo.sample_minutes"),
@@ -707,8 +782,8 @@ def evaluar(decisiones: dict, cfg: dict, modelos: dict, ae: dict, fallos, ids_pr
             g = g.sort_values("sample")
             X = data.values(g)
             runs, samples = _trayectoria(g)
-            e = error_reconstruccion(ae["red"], ae["escalador"].transform(X))
-            puntuaciones = [(METODO_AE, e, ae["umbral"])]
+            e, umbral = puntuar(X)
+            puntuaciones = [(nombre_principal, e, umbral)]
             for b in decisiones["baselines"]:
                 s, lim = _puntuar_baseline(modelos[b["nombre"]], b["estadistico"], X, runs, samples)
                 puntuaciones.append((b["nombre"], s, lim))
@@ -719,7 +794,8 @@ def evaluar(decisiones: dict, cfg: dict, modelos: dict, ae: dict, fallos, ids_pr
     return pd.DataFrame(filas)
 
 
-def ventaja_por_celda(res: pd.DataFrame, decisiones: dict, fallos) -> tuple[pd.DataFrame, pd.DataFrame]:
+def ventaja_por_celda(res: pd.DataFrame, decisiones: dict, fallos,
+                      metodo: str = METODO_AE) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Anade la metrica de la ventaja a `res` y estima sigma y Hodges-Lehmann por (fallo, baseline).
 
     Con "exceso_far_gemela", a cada fila con fallo se le resta la FAR de la fila
@@ -736,19 +812,19 @@ def ventaja_por_celda(res: pd.DataFrame, decisiones: dict, fallos) -> tuple[pd.D
     filas = []
     for fallo in fallos:
         for b in decisiones["baselines"]:
-            ventaja = stats.paired_advantage(con_fallo, metric=metrica, method=METODO_AE, baseline=b["nombre"],
+            ventaja = stats.paired_advantage(con_fallo, metric=metrica, method=metodo, baseline=b["nombre"],
                                              higher_is_better=decisiones["mayor_es_mejor"], fault=fallo)
             hl = stats.hodges_lehmann(ventaja.to_numpy(), ci_level=NIVEL_HL)
             sub = con_fallo[con_fallo["faultNumber"] == fallo]
             filas.append({
-                "faultNumber": int(fallo), "method": METODO_AE, "baseline": b["nombre"],
+                "faultNumber": int(fallo), "method": metodo, "baseline": b["nombre"],
                 "metric": metrica, "higher_is_better": decisiones["mayor_es_mejor"],
                 **estimar_sigma(ventaja.to_numpy(), NIVEL_SIGMA),
                 "hl_estimate": hl["hl_estimate"], "hl_ci_low": hl["ci_low"], "hl_ci_high": hl["ci_high"],
                 "hl_ci_level": hl["ci_level"],
-                "fdr_mean_ae": float(sub.loc[sub["method"] == METODO_AE, "fdr"].mean()),
+                f"fdr_mean_{metodo}": float(sub.loc[sub["method"] == metodo, "fdr"].mean()),
                 "fdr_mean_baseline": float(sub.loc[sub["method"] == b["nombre"], "fdr"].mean()),
-                "far_gemela_mean_ae": float(sub.loc[sub["method"] == METODO_AE, "far_gemela"].mean()),
+                f"far_gemela_mean_{metodo}": float(sub.loc[sub["method"] == metodo, "far_gemela"].mean()),
                 "far_gemela_mean_baseline": float(sub.loc[sub["method"] == b["nombre"], "far_gemela"].mean()),
                 "baseline_statistic": b["estadistico"], "baseline_lags": b["lags"],
             })
@@ -801,6 +877,9 @@ def _argumentos(argv=None):
                    help="ids de prueba 1..N (por defecto y como maximo, datos.runs_desarrollo)")
     p.add_argument("--epocas-max", type=int, default=None,
                    help="epocas maximas del autoencoder (solo para pruebas de humo; queda registrado)")
+    p.add_argument("--metodo", choices=METODOS, default=METODO_AE,
+                   help="ae (por defecto, el del 9/11) o kpca (las seis celdas del KPCA, en un CSV aparte; "
+                        "exige el CSV del autoencoder en la carpeta de salida)")
     p.add_argument("--hilos-torch", type=int, default=None,
                    help="hilos de PyTorch (por defecto, min(4, nucleos), como el C00)")
     return p.parse_args(argv)
@@ -808,6 +887,9 @@ def _argumentos(argv=None):
 
 def ejecutar(argv=None) -> int:
     args = _argumentos(argv)
+    if args.metodo == METODO_KPCA and args.epocas_max is not None:
+        print("P1 no se ejecuta: --epocas-max es del autoencoder y no vale con --metodo kpca.", file=sys.stderr)
+        return 2
     if args.epocas_max is not None and args.epocas_max < 1:
         print(f"P1 no se ejecuta: --epocas-max tiene que ser un entero >= 1; llego {args.epocas_max}.",
               file=sys.stderr)
@@ -852,6 +934,11 @@ def ejecutar(argv=None) -> int:
         ids_normales = repartir_normales(decisiones["normales_ajuste"], decisiones["normales_calibracion"],
                                          n_parada, config.require(cfg, "protocolo.semilla"), MAXIMO_NORMALES)
         out = carpeta_salida(args.out, provisional)
+        if args.metodo == METODO_KPCA:
+            try:
+                KPCAMonitor.from_config(cfg)          # antes de abrir ningun Parquet
+            except (KeyError, ValueError) as exc:
+                raise DecisionPendiente(f"el bloque kpca no se puede aplicar: {exc}") from exc
     except DecisionPendiente as exc:
         print(f"P1 no se ejecuta: {exc}", file=sys.stderr)
         return 2
@@ -869,12 +956,18 @@ def ejecutar(argv=None) -> int:
                                                 for n in huellas["discrepancias"]), file=sys.stderr)
         return 2
 
-    try:
-        import torch
-    except ImportError as exc:
-        print(f"P1 no se ejecuta: hace falta PyTorch para el autoencoder del C00 ({exc}).", file=sys.stderr)
+    salida, salida_runs = (SALIDA, SALIDA_RUNS) if args.metodo == METODO_AE else (SALIDA_KPCA, SALIDA_RUNS_KPCA)
+    if args.metodo == METODO_KPCA and not (out / SALIDA_RUNS).exists():
+        print(f"P1 no se ejecuta: con --metodo kpca hace falta {out / SALIDA_RUNS}, el del autoencoder, para "
+              "comprobar que PCA y DPCA salen identicos (pieza E).", file=sys.stderr)
         return 2
-    torch.set_num_threads(args.hilos_torch if args.hilos_torch else min(4, os.cpu_count() or 1))
+    if args.metodo == METODO_AE:
+        try:
+            import torch
+        except ImportError as exc:
+            print(f"P1 no se ejecuta: hace falta PyTorch para el autoencoder del C00 ({exc}).", file=sys.stderr)
+            return 2
+        torch.set_num_threads(args.hilos_torch if args.hilos_torch else min(4, os.cpu_count() or 1))
 
     if aplicadas:
         print("AVISO: ejecucion PROVISIONAL. Estas claves llevan valores de prueba de "
@@ -885,7 +978,7 @@ def ejecutar(argv=None) -> int:
         print("AVISO: limites_protocolo.* sigue en null; esta ejecucion provisional usa los limites de desarrollo "
               f"(pca.*: T2 {lim['t2_method']}, SPE {lim['spe_method']}, cuantil {lim['quantile_method']}), la regla "
               "T2 o SPE con los dos al mismo nivel y el escalado de la matriz con retardos.\n")
-    if fuente_parada != CLAVE_PARADA:
+    if fuente_parada != CLAVE_PARADA and args.metodo == METODO_AE:
         print(f"AVISO: {CLAVE_PARADA} no esta fijada; esta ejecucion provisional para el autoencoder con "
               f"round(particion.fraccion_validacion x normales) = {n_parada}, la cuenta del C00.\n")
     if huellas["manifiesto"] is None:
@@ -903,9 +996,16 @@ def ejecutar(argv=None) -> int:
     contexto = provenance.run_context(__file__)          # git y maquina, antes de escribir nada
     normales = cargar_mirados(0, "train", ids_normales["ajuste"] + ids_normales["cal"], root, MAXIMO_NORMALES)
     modelos = ajustar_baselines(decisiones, cfg, normales, ids_normales, lim)
-    ae = ajustar_autoencoder(cfg, normales, ids_normales, hp, lim["quantile_method"])
-    print(f"Autoencoder: {ae['epocas']} epocas (mejor, la {ae['mejor_epoca']}), umbral empirico {ae['umbral']:.3f} "
-          f"con {ae['n_cal']} muestras reservadas; hilos de torch: {ae['torch_threads']}")
+    if args.metodo == METODO_AE:
+        ae = ajustar_autoencoder(cfg, normales, ids_normales, hp, lim["quantile_method"])
+        principal = puntuador_ae(ae)
+        print(f"Autoencoder: {ae['epocas']} epocas (mejor, la {ae['mejor_epoca']}), umbral empirico "
+              f"{ae['umbral']:.3f} con {ae['n_cal']} muestras reservadas; hilos de torch: {ae['torch_threads']}")
+    else:
+        kpca = ajustar_kpca(cfg, normales, ids_normales)
+        principal = puntuador_kpca(kpca)
+        print(f"KPCA: ancho c = {kpca.width_:.3f}, {kpca.n_components_} componentes, limite del SPE "
+              f"{kpca.spe_limit_:.4f} con {kpca.n_cal_} muestras reservadas")
     for b in decisiones["baselines"]:
         m = modelos[b["nombre"]]
         print(f"{b['nombre']}: lags = {b['lags']}, {m.n_components_} componentes, estadistico {b['estadistico']}; "
@@ -916,8 +1016,20 @@ def ejecutar(argv=None) -> int:
                                                          for s, f in no_reservados.items())
                   + ": no se calibra con las normales reservadas (es parametrico, con cantidades del ajuste).")
 
-    res = evaluar(decisiones, cfg, modelos, ae, fallos, ids_prueba, root, maximo)
-    res, celdas = ventaja_por_celda(res, decisiones, fallos)
+    res = evaluar(decisiones, cfg, modelos, principal, fallos, ids_prueba, root, maximo)
+    res, celdas = ventaja_por_celda(res, decisiones, fallos, args.metodo)
+    comprobacion = None
+    if args.metodo == METODO_KPCA:
+        problemas = comprobar_baselines(res, out / SALIDA_RUNS)
+        if problemas:
+            print("P1 no escribe nada: PCA y DPCA no salen identicos a los de " f"{out / SALIDA_RUNS}:\n  - "
+                  + "\n  - ".join(problemas) + "\nPara y revisa antes de usar las celdas del KPCA (pieza E).",
+                  file=sys.stderr)
+            return 3
+        comprobacion = {"csv_autoencoder": str(out / SALIDA_RUNS),
+                        "sha256": provenance.file_sha256(out / SALIDA_RUNS, text=True),
+                        "columnas": list(COLUMNAS_BASELINE), "resultado": "identicos"}
+        print(f"PCA y DPCA identicos a los de {out / SALIDA_RUNS} ({', '.join(COLUMNAS_BASELINE)}).")
 
     configuracion = {
         "fuente": "rieth", "metric": decisiones["metrica"], "higher_is_better": decisiones["mayor_es_mejor"],
@@ -947,13 +1059,21 @@ def ejecutar(argv=None) -> int:
                                               fuentes_limite(modelos[b["nombre"]], b["estadistico"]).values())
                              for b in decisiones["baselines"]},
         "scaler_source": {b: m.scaler_source_ for b, m in modelos.items()},
-        "n_vars": data.N_VARS, "ae_arquitectura": [data.N_VARS, *_capas_simetricas(hp["capas"]), data.N_VARS],
-        "hp_ae": hp, "ae_limit": float(ae["umbral"]), "ae_limit_method": "empirical",
-        "ae_epochs": ae["epocas"], "ae_best_epoch": ae["mejor_epoca"],
-        "torch_version": ae["torch_version"], "torch_threads": ae["torch_threads"],
+        "n_vars": data.N_VARS,
+        **({"ae_arquitectura": [data.N_VARS, *_capas_simetricas(hp["capas"]), data.N_VARS],
+            "hp_ae": hp, "ae_limit": float(ae["umbral"]), "ae_limit_method": "empirical",
+            "ae_epochs": ae["epocas"], "ae_best_epoch": ae["mejor_epoca"],
+            "torch_version": ae["torch_version"], "torch_threads": ae["torch_threads"]}
+           if args.metodo == METODO_AE else
+           {"metodo": args.metodo, "kpca_width_rule": kpca.width, "kpca_width": float(kpca.width_),
+            "kpca_n_components": int(kpca.n_components_), "kpca_variance": float(kpca.variance),
+            "kpca_alpha": float(kpca.alpha), "kpca_spe_limit": float(kpca.spe_limit_),
+            "kpca_limit_source": kpca.limit_source_["spe"], "kpca_n_fit": int(kpca.n_fit_),
+            "kpca_n_cal": int(kpca.n_cal_)}),
         "sigma_level": NIVEL_SIGMA, "hl_ci_level": NIVEL_HL,
         "provisional": bool(aplicadas), "provisional_keys": ";".join(aplicadas),
     }
+
     # Las mismas columnas de configuracion en cada fila del CSV (los dicts, aplanados
     # un nivel; listas, tuplas y dicts anidados, como texto).
     def _celda(v):
@@ -980,15 +1100,16 @@ def ejecutar(argv=None) -> int:
              "prueba": {"ficheros": ficheros[1:], "simulationRun": ids_prueba}},
         extra={"provisional": {"fichero": args.provisional, "claves": aplicadas, "valores": valores_prov},
                "limites": lim, "normales_parada": {"n": n_parada, "fuente": fuente_parada},
-               "rieth": huellas},
+               "rieth": huellas, **({"comprobacion_baselines": comprobacion} if comprobacion else {})},
     )
     out.mkdir(parents=True, exist_ok=True)
-    for tabla, nombre in ((celdas, SALIDA), (res, SALIDA_RUNS)):
+    for tabla, nombre in ((celdas, salida), (res, salida_runs)):
         tabla.to_csv(out / nombre, index=False)
         provenance.write_provenance(out / nombre, **procedencia)
 
     with pd.option_context("display.width", 200, "display.max_columns", 20):
-        print("\nVentaja por simulacion (" + decisiones["metrica"] + ", positivo = el autoencoder es mejor):")
+        quien = "el autoencoder" if args.metodo == METODO_AE else "el KPCA"
+        print("\nVentaja por simulacion (" + decisiones["metrica"] + f", positivo = {quien} es mejor):")
         print(celdas[["faultNumber", "baseline", "n", "mean_advantage", "sigma_hat", "sigma_ci_low", "sigma_ci_high",
                       "sigma_upper", "hl_estimate", "hl_ci_low", "hl_ci_high", "n_nonzero"]]
               .to_string(index=False, float_format=lambda x: f"{x:.4f}"))
@@ -996,7 +1117,7 @@ def ejecutar(argv=None) -> int:
           f"la aplica el prerregistro, no este script. El intervalo de Hodges-Lehmann es al {NIVEL_HL:.0%}.")
     if aplicadas:
         print("AVISO: ejecucion PROVISIONAL (ver arriba); el CSV lo dice en la columna provisional.")
-    print(f"Guardado en {out / SALIDA} y {out / SALIDA_RUNS} (con su .provenance.json)")
+    print(f"Guardado en {out / salida} y {out / salida_runs} (con su .provenance.json)")
     return 0
 
 

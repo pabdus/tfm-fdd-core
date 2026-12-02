@@ -110,7 +110,9 @@ VERDICT_INCONCLUSIVE = "inconclusa"
 
 #: Fallos de la familia confirmatoria que declara la memoria (parrafo 368: "La
 #: familia confirmatoria incluye los fallos 3, 9 y 15, con el autoencoder del
-#: tercer objetivo frente a PCA y DPCA, es decir, seis comparaciones").
+#: tercer objetivo frente a PCA y DPCA, es decir, seis comparaciones"). Desde la adenda
+#: del 2026-11-19 la familia lleva tambien el KPCA (hipotesis.metodos; doce comparaciones):
+#: hypothesis_verdict(..., methods=("ae", "kpca")).
 CONFIRMATORY_FAULTS = (3, 9, 15)
 
 #: Estado de la condicion "menor que la publicada" (parrafo 349) en la salida
@@ -1743,27 +1745,77 @@ def _normalize_entries(entradas, detects, rol: str, con_ventaja: bool) -> list[d
     return salida
 
 
-def _declared_family_problems(comps: list[dict]) -> list[str]:
-    """En que se aparta la familia recibida de la que declara la memoria (parrafo 368)."""
+def declared_methods(cfg) -> tuple:
+    """Los metodos de la familia de la hipotesis, de hipotesis.metodos (config.require).
+
+    Es el valor que hay que pasar como `methods` a hypothesis_verdict en el
+    calculo confirmatorio: con el, una familia de seis (solo el autoencoder) no
+    puede salir "apoya". Lista vacia o con repetidos: ValueError.
+    """
+    from . import config as _config
+    metodos = _config.require(cfg, "hipotesis.metodos")
+    if not isinstance(metodos, (list, tuple)) or not metodos or len(set(metodos)) != len(metodos):
+        raise ValueError(f"hipotesis.metodos debe ser una lista de metodos sin repetir; llego {metodos!r}")
+    return tuple(metodos)
+
+
+def _declared_family_problems(comps: list[dict], ctrls: list[dict] | None = None,
+                              methods=None) -> list[str]:
+    """En que se aparta la familia recibida de la declarada (parrafo 368 y, con `methods`,
+    la adenda que la amplia).
+
+    Sin `methods`, la familia de la memoria: un metodo (el autoencoder del OE3) frente a
+    dos baselines en 3, 9 y 15, seis comparaciones. Con `methods` (los nombres de los
+    metodos no lineales o profundos declarados, por ejemplo ("ae", "kpca")), cada uno de
+    ellos frente a cada baseline en cada fallo, y ademas cada par (metodo, baseline) con
+    los mismos fallos de control que los demas: un metodo sin sus controles podria
+    apoyar sin haber demostrado que detecta lo detectable.
+    """
     problemas = []
     fallos = {c["fault"] for c in comps}
     metodos = {c["method"] for c in comps}
     bases = {c["baseline"] for c in comps}
     if fallos != set(CONFIRMATORY_FAULTS):
         problemas.append(f"los fallos son {sorted(fallos, key=str)}, no 3, 9 y 15")
-    if len(metodos) != 1:
-        problemas.append(f"hay {len(metodos)} metodos, no uno (el autoencoder del OE3)")
+    if methods is None:
+        n_metodos = 1
+        if len(metodos) != 1:
+            problemas.append(f"hay {len(metodos)} metodos, no uno (el autoencoder del OE3)")
+    else:
+        declarados = set(methods)
+        n_metodos = len(declarados)
+        if metodos != declarados:
+            problemas.append(f"los metodos son {sorted(metodos, key=str)}, no los declarados "
+                             f"{sorted(declarados, key=str)}")
     if len(bases) != 2:
         problemas.append(f"hay {len(bases)} baselines, no dos (PCA y DPCA)")
-    pares = {(c["fault"], c["baseline"]) for c in comps}
-    if len(comps) != len(CONFIRMATORY_FAULTS) * 2 or len(pares) != len(fallos) * len(bases):
-        problemas.append(f"hay {len(comps)} comparaciones, no las seis (cada fallo frente a "
-                         "cada baseline)")
+    esperadas = len(CONFIRMATORY_FAULTS) * 2 * n_metodos
+    celdas = {(c["fault"], c["method"], c["baseline"]) for c in comps}
+    if len(comps) != esperadas or len(celdas) != len(fallos) * len(metodos) * len(bases):
+        problemas.append(f"hay {len(comps)} comparaciones, no las {esperadas} (cada metodo "
+                         "frente a cada baseline en cada fallo)")
+    if methods is not None and ctrls:
+        por_par = {}
+        for c in ctrls:
+            por_par.setdefault((c["method"], c["baseline"]), set()).add(c["fault"])
+        faltan = [f"{mt} frente a {bs}" for mt in sorted(metodos, key=str)
+                  for bs in sorted(bases, key=str) if (mt, bs) not in por_par]
+        if faltan:
+            problemas.append("faltan los controles de " + ", ".join(faltan))
+        sobran = sorted(f"{mt} frente a {bs}" for mt, bs in por_par
+                        if mt not in metodos or bs not in bases)
+        if sobran:
+            problemas.append("sobran controles de pares que no estan en la familia: " + ", ".join(sobran))
+        claves = [(c["method"], c["baseline"], c["fault"]) for c in ctrls]
+        if len(claves) != len(set(claves)):
+            problemas.append("hay controles repetidos (el mismo metodo, baseline y fallo)")
+        if len({frozenset(v) for v in por_par.values()}) > 1:
+            problemas.append("los pares (metodo, baseline) no tienen los mismos fallos de control")
     return problemas
 
 
 def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
-                       controls=None, detects=None, published=None) -> dict:
+                       controls=None, detects=None, published=None, methods=None) -> dict:
     """Veredicto de la familia confirmatoria con el criterio de no superioridad de la memoria.
 
     Es la regla con la que la memoria contrasta la parte de la prediccion que
@@ -1775,10 +1827,12 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
        lineal o profundo sobre un baseline lineal en un fallo, y se contrasta
        con non_superiority_test frente a delta.
     2. La familia confirmatoria son los fallos 3, 9 y 15 con el autoencoder del
-       OE3 frente a PCA y DPCA: seis comparaciones.
+       OE3 frente a PCA y DPCA: seis comparaciones. Desde la adenda del
+       2026-11-19, los metodos de hipotesis.metodos (el autoencoder y el KPCA):
+       doce, con `methods=declared_methods(cfg)`.
     3. La hipotesis se refuta si alguna comparacion muestra una ventaja
        relevante tras aplicar la correccion de Holm a la familia.
-    4. Se apoya solo si las seis la apoyan.
+    4. Se apoya solo si todas las de la familia la apoyan.
     5. Una comparacion en la que ninguno de los dos metodos detecta el fallo
        por encima de su tasa de falsas alarmas no cuenta como apoyo (suelo de
        deteccion): que la ventaja sea menor que delta cuando ninguno ve nada
@@ -1808,8 +1862,10 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
     8. La familia y los controles son los declarados. "Se apoya solo si las
        seis la apoyan" y "se incluyen fallos de control" son, para la memoria,
        condiciones de la regla: si la familia recibida no tiene la forma
-       declarada (los fallos 3, 9 y 15 de CONFIRMATORY_FAULTS, un metodo
-       frente a dos baselines, seis comparaciones) o no hay controles, el
+       declarada (los fallos 3, 9 y 15 de CONFIRMATORY_FAULTS, frente a dos
+       baselines, con un metodo y seis comparaciones sin `methods`, o con los
+       metodos de `methods`; con `methods`, ademas, los controles de cada par
+       (metodo, baseline) en los mismos fallos) o no hay controles, el
        veredicto no puede ser "apoya" y sale "inconclusa", con el motivo y un
        aviso. Un aviso se perderia en un registro; el veredicto es lo que se
        copia a la tabla de resultados. "Refuta" sigue siendo posible (los
@@ -1887,6 +1943,16 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
         (punto 7). No se comprueba que sean de la misma metrica ni de los
         mismos metodos que la familia (los nombres de un articulo y los
         nuestros pueden diferir con razon): eso lo garantiza quien llama.
+    methods : tupla de nombres, opcional
+        Los metodos no lineales o profundos de la familia declarada. None (por
+        defecto): la familia de la memoria, un metodo frente a dos baselines, seis
+        comparaciones. OJO: con seis comparaciones de un solo metodo y sin
+        `methods`, el veredicto puede salir "apoya" (es la familia de la v0.4);
+        desde la adenda del 2026-11-19 la familia declarada es la de doce, y
+        quien calcule el veredicto confirmatorio tiene que pasar
+        `methods=declared_methods(cfg)`, que lee hipotesis.metodos del yaml. Con la adenda del KPCA (hipotesis.metodos del yaml), ("ae",
+        "kpca"): doce comparaciones, Holm sobre las doce, y cada par (metodo,
+        baseline) con sus controles (punto 8 con la forma ampliada).
 
     Devuelve
     --------
@@ -1940,7 +2006,7 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
     claves = [(c["fault"], c["method"], c["baseline"]) for c in comps]
     if len(set(claves)) != m:
         raise ValueError("Hay comparaciones repetidas (mismo fallo, metodo y baseline).")
-    problemas_familia = _declared_family_problems(comps)
+    problemas_familia = _declared_family_problems(comps, ctrls, methods)
     publicadas = _published_results(published)
 
     filas = []
@@ -2081,9 +2147,8 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
                 f"familia de {m}, pero no se cumple todo lo necesario para apoyar:"
             )
             if problemas_familia:
-                razones.append("- la familia no es la declarada en el parrafo 368 (se apoya "
-                               "solo si las seis la apoyan): " + "; ".join(problemas_familia)
-                               + ".")
+                razones.append("- la familia no es la declarada (se apoya solo si todas las "
+                               "declaradas la apoyan): " + "; ".join(problemas_familia) + ".")
             if not ctrls:
                 razones.append("- no hay fallos de control (el parrafo 368 los incluye en "
                                "la regla).")
