@@ -4,6 +4,16 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Ejecución confirmatoria de detección (H1) y su análisis (H2) (2 de diciembre de 2026)
+
+Código de lo ya prerregistrado; no cambia el prerregistro. Revisado por un agente independiente en dos vueltas (catorce hallazgos de la primera, cuatro de la segunda, atendidos).
+
+- `experiments/H1_deteccion_confirmatoria.py`, nuevo: las doce réplicas de `particion.rieth.reparto`, cada una con sus normales (ids de `configs/referencias/rieth_ids_prerregistro.csv`, que recalcula con I0) y su grupo de prueba (`ablaciones.unidad_replica.grupos_prueba`). Ajusta PCA y DPCA (los de la hipótesis y los del análisis secundario), el KPCA y su brazo de sensibilidad, el autoencoder del P1 y los brazos del factor 1, y evalúa los 21 ficheros de prueba con `metrics.evaluate_run`, más `far_gemela`, `exceso_far_gemela`, `copied_after_onset` y la PR-AUC por simulación con gemela. La n sale de `datos.regla_n` con los dos CSV del P1 y `--n` tiene que coincidir. Se niega sin el yaml del repositorio, sin el `tfmfdd` del repositorio, sin todo confirmado en git (`provenance.committed_status`) con HEAD etiquetado, con Parquet o manifiesto distintos de los del P1, o si ya hay una ejecución. Guarda cada réplica y puede reanudar. Modo `--ensayo` solo para datos sintéticos.
+- `experiments/H2_veredicto_deteccion.py`, nuevo: el veredicto de la hipótesis (`hypothesis_verdict` con `methods=declared_methods(cfg)`, unidad la réplica, suelo sobre las medias de réplica de fdr y far_gemela) con los márgenes de sensibilidad, la condición publicada como información, el análisis secundario, el factor 1 (`compare_arms`, cinco contrastes con Holm; lo demás, exploratorio), el criterio de compromiso de detección (la regla "frente a cualquiera con Holm" que hasta ahora aplicaba `tests/test_decisiones_26_29oct.py`; una prueba comprueba que dan lo mismo) y la sensibilidad a `protocolo.min_fdr_sensibilidad`. Se niega si las reglas del yaml (no el yaml entero) no son las mismas con que corrió H1.
+- Pruebas: `tests/test_h1_h2_confirmatorio_02dic.py`, nuevo (24 pruebas), con Parquet sintéticos; H1 y H2 de punta a punta en modo ensayo y contra los oráculos de `tests/test_decisiones_26_29oct.py`.
+
+**Qué resultados quedan afectados:** ninguno (todavía no hay resultados confirmatorios).
+
 ### Rejilla del ancho del KPCA (G1) y coste de los detectores (C1) (2 de diciembre de 2026)
 
 Código de dos experimentos ya decididos; no cambia el prerregistro.
