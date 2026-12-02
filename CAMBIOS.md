@@ -4,6 +4,16 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Rejilla del ancho del KPCA (G1) y coste de los detectores (C1) (2 de diciembre de 2026)
+
+Código de dos experimentos ya decididos; no cambia el prerregistro.
+
+- `experiments/G1_rejilla_ancho_kpca.py`, nuevo: la rejilla descriptiva del ancho (pieza G, fila del 2026-11-19, `sensibilidad_ancho_kpca`), solo con normales ya usadas (el reparto del P1 y las normales de desarrollo de `test_fault00`, sin FDR). Por ancho: el ancho y su múltiplo de la mediana, los componentes, el régimen del núcleo (el valor en el par mediano, el del vecino más próximo y la diagonal del núcleo centrado en ajuste y en evaluación; Bernal-de-Lázaro et al., 2022), la FAR con el límite reservado y con el límite en muestra, y el tiempo de ajuste y de inferencia. No puede cambiar `kpca.ancho`.
+- `experiments/C1_coste_detectores.py`, nuevo: el coste de los cuatro candidatos de `compromiso.deteccion` con el bloque `coste` (segunda fila del 2026-12-02), cada uno en un proceso nuevo, con `cost.measure_cost` y la memoria de la inferencia en un proceso aparte. El DPCA en línea recibe cada muestra con sus retardos (la ventana de las últimas `lags + 1`), y su SPE es el mismo que en la trayectoria entera (una prueba lo fija). Datos de desarrollo; ninguna simulación confirmatoria.
+- Pruebas: `tests/test_g1_c1_02dic.py`, nuevo (7 pruebas), con Parquet sintéticos; G1 de punta a punta en un subproceso, como el P1 del KPCA.
+
+**Qué resultados quedan afectados:** ninguno.
+
 ### Adenda: el δ del retardo, la confirmación del umbral y de la convención, y el coste (2 de diciembre de 2026)
 
 Las piezas A, B y C de la hoja `Revisiones_E2/Decision_Retardo_Coste_02dic/` (segunda fila del 2026-12-02 en `docs/decisiones.md`). Es lo que faltaba antes de la primera ejecución confirmatoria de detección; va en la etiqueta v0.5.
