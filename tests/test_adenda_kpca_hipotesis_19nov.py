@@ -54,7 +54,7 @@ def test_claves_nuevas_en_los_dos_yaml():
             "fdr": "ninguna"}
         assert config.get(cfg, "sensibilidad_ancho_kpca.anchos_fijos") == [
             config.get(cfg, "kpca.ancho_sensibilidad")]
-        assert len(config.pending(cfg)) == 30          # claves nuevas, todas con valor
+        assert len(config.pending(cfg)) == 19          # claves nuevas con valor; 19 desde el 2026-12-02
 
 
 def test_fila_del_registro():

@@ -223,7 +223,7 @@ def test_config_get_no_tiene_valor_por_defecto():
 def test_config_require_dice_que_la_clave_esta_pendiente():
     cfg = config.load_baseline(BASELINE)
     with pytest.raises(ValueError, match="pendiente"):
-        config.require(cfg, "contrastes.delta.retardo_muestras")   # sigue en null (a una adenda)
+        config.require(cfg, "contrastes.delta.macro_f1")   # sigue en null (a una adenda)
 
 
 def test_baseline_alpha_contrastes_separado_del_nivel_de_confianza():
@@ -256,13 +256,12 @@ def test_baseline_decisiones_pendientes_estan_en_null():
     # diagnostico (compromiso.diagnostico.candidatos, nueva en null). Desde el 04/11, tampoco
     # las tres claves del OE3 (deteccion.mediana_retardo, falsas_alarmas_por_hora y
     # pr_auc_conjunto).
-    for clave in ("contrastes.delta.retardo_muestras", "contrastes.delta.macro_f1",
-                  "coste.batch_size", "diagnostico.etiqueta_prefallo",
+    for clave in ("contrastes.delta.macro_f1", "diagnostico.etiqueta_prefallo",
                   "ablaciones.metrica_principal.factor2", "robustez.niveles_deteccion",
-                  "robustez.niveles_diagnostico", "coste.maquina_referencia",
+                  "robustez.niveles_diagnostico",
                   "ablaciones.estimanda_factor3", "compromiso.diagnostico.candidatos"):
         assert clave in pendientes, clave
-    assert len(pendientes) == 30                   # 56 el 2026-10-15; 15 del 18 al 21/10; la tabla, el 26/10; 6 del 26 al 29/10; 2 el 03/11 y 1 nueva; 3 el 04/11
+    assert len(pendientes) == 19                   # 56 el 2026-10-15; 15 del 18 al 21/10; la tabla, el 26/10; 6 del 26 al 29/10; 2 el 03/11 y 1 nueva; 3 el 04/11; 11 el 02/12
     assert "hipotesis.tabla_ventajas_publicadas" not in pendientes
 
 

@@ -95,7 +95,7 @@ def test_valores_del_yaml_y_de_su_copia():
 
 def test_quedan_30_pendientes_y_ninguna_de_estas():
     pendientes = set(config.pending(_cfg()))
-    assert len(pendientes) == 30
+    assert len(pendientes) == 19        # 30 hasta el 2026-12-02 (delta del retardo y coste)
     # ninguna de las decididas, ni ninguna clave por debajo de ellas, salvo la lista de candidatos
     # del diagnostico, que sigue pendiente
     debajo = {p for p in pendientes for d in DECIDIDAS if p == d or p.startswith(d + ".")}
@@ -535,7 +535,8 @@ def _criterio(cfg, tarea, por_unidad, de_prueba=None):
 
 
 CUATRO = ("pca", "dpca", "kpca", "ae")             # la lista cerrada de deteccion, en su orden
-RETARDO_DE_PRUEBA = {"contrastes.delta.retardo_muestras": 10.0}   # de prueba: sigue en null
+RETARDO_DE_PRUEBA = {"contrastes.delta.retardo_muestras": 10.0}   # de prueba; desde el 2026-12-02
+                                                                    # manda el del yaml (3)
 SEMILLA_RUIDOSO = 20261104                         # una en que el ruidoso tiene la mejor media
 COSTE = {"pca": 2e-5, "dpca": 4e-5, "kpca": 5e-3, "ae": 1e-3}      # s por muestra, de prueba
 
@@ -603,8 +604,9 @@ def test_compromiso_lista_cerrada_restriccion_y_referencias():
                 config.get(cfg, o["empate"])                               # la clave existe
     # lo que falta sigue pendiente y se fija antes de sus confirmatorios
     pendientes = set(config.pending(cfg))
-    assert {"contrastes.delta.retardo_muestras", "contrastes.delta.macro_f1",
+    assert {"contrastes.delta.macro_f1",
             "diagnostico.etiqueta_prefallo", "compromiso.diagnostico.candidatos"} <= pendientes
+    assert config.get(cfg, "contrastes.delta.retardo_muestras") == 3    # fijado el 2026-12-02
     with pytest.raises(KeyError):                     # sin su lista, el diagnostico no se aplica
         _criterio(cfg, "diagnostico", {}, {"contrastes.delta.macro_f1": 0.02})
 

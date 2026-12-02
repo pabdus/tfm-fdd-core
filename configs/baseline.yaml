@@ -27,14 +27,26 @@ protocolo:
                            # se interpreta. Convencion de decisiones.md (22/09); hasta
                            # ahora solo estaba como valor por defecto en el codigo. Cambia el
                            # retardo de compromiso.deteccion: se confirma o cambia antes de la
-                           # primera ejecucion confirmatoria de deteccion (2026-11-03)
+                           # primera ejecucion confirmatoria de deteccion (2026-11-03).
+                           # (2026-12-02) Confirmado, con min_fdr_sensibilidad y la fila de ese
+                           # dia
   retardo_convencion: appearance  # (v0.3) retardo = primera alarma de la primera
                            # racha de k: "la primera de una serie de tres alarmas
                            # seguidas" (memoria, parrafo 276), y retardo nulo si salta
                            # en la muestra 161 (parrafo 289). La otra opcion de
                            # metrics.detection_delay es "confirmation". Como min_fdr, se
                            # confirma o cambia antes de la primera ejecucion confirmatoria de
-                           # deteccion (compromiso.deteccion, 2026-11-03)
+                           # deteccion (compromiso.deteccion, 2026-11-03). (2026-12-02)
+                           # Confirmada: la de Russell et al. (2000, p. 91); "confirmation" es
+                           # siempre k - 1 muestras mas tarde y no cambia el orden
+  min_fdr_sensibilidad: [0.05, 0.15]  # (2026-12-02) la mediana del retardo y el orden de
+                           # compromiso.deteccion se reportan tambien con estos umbrales, en
+                           # una tabla aparte, descriptiva y fuera de las decisiones: no
+                           # cambian min_fdr. Con alarmas independientes, la probabilidad de
+                           # una racha de k al azar en 800 muestras es de unos 0,09 y 0,90, y
+                           # con min_fdr, 0,51 (Revisiones_E2/Umbral_FDR_02dic/). Se recalculan
+                           # con detected y fdr de metrics.evaluate_run, sin otra ejecucion:
+                           # detected_at_chance = detected y fdr < umbral
 
 contrastes:                # (v0.3)
   alpha_contrastes: 0.05   # alfa de los contrastes (Wilcoxon pareado con Holm). NO es
@@ -54,13 +66,14 @@ contrastes:                # (v0.3)
     fdr: 0.02              # 2 puntos, sobre el exceso de la FDR (hipotesis.metrica_ventaja)
     far: 0.005             # 0,5 puntos; exige una reserva de calibracion grande
                            # (particion.rieth.normales_calibracion; informe 06, A2 y A3)
-    retardo_muestras: null # A UNA ADENDA (2026-10-15): el retardo se reporta descriptivo y
-                           # con censura; si se contrasta, delta en minutos, con el equipo.
-                           # Lo usa compromiso.deteccion (2026-11-03), en muestras: el delta
-                           # en minutos entre protocolo.sample_minutes (3). Se fija antes de
-                           # la primera ejecucion confirmatoria de deteccion, con anclas
-                           # externas y declarando los retardos de desarrollo que ya se
-                           # vieron, en una adenda con fecha y etiqueta
+    retardo_muestras: 3    # (2026-12-02) 9 minutos entre protocolo.sample_minutes (3). Lo
+                           # usa compromiso.deteccion (2026-11-03). Ancla: la ventana de la
+                           # regla de deteccion (protocolo.k_alarmas = 3); una diferencia menor
+                           # queda por debajo de su resolucion. La regla de alarmas seguidas,
+                           # de Russell et al. (2000, p. 91). Vistos antes de decidir: solo los
+                           # retardos del A1 (PCA, TEP clasico, en la memoria); no las columnas
+                           # de retardo del P1 (15/10 y 9/11) ni de V1. Antes (2026-10-15): a
+                           # una adenda, con anclas externas y declarando lo visto
     macro_f1: null         # A UNA ADENDA (2026-10-15): con la estimanda del OE2, antes de
                            # sus confirmatorios. Lo usa compromiso.diagnostico (2026-11-03)
   lateralidad: dos_unilaterales  # (2026-10-15) dos unilaterales al alfa_contrastes cada
@@ -210,6 +223,26 @@ deteccion:                 # (v0.3)
                            # reporta al lado. En Rieth, si se contrasta, la media por replica
                            # (hipotesis.unidad_replica). Las otras opciones eran el fichero con
                            # fallo entero (prevalencia del 83 %) y un pool por fallo
+  persistencia_retardo: [fdr_h1, fdr_h2, persistence_gap]  # (2026-12-02) columnas de
+                           # metrics.evaluate_run que se reportan junto al retardo: por encima
+                           # de min_fdr el retardo se lee como deteccion si las alarmas
+                           # persisten, y eso se ve en estas columnas. Informativas: no filtran
+                           # ni cambian el retardo. Las calcula evaluate_run para todos los
+                           # detectores (PCA, DPCA, KPCA y el autoencoder)
+  racha_azar_normales:     # (2026-12-02) calibracion empirica de la racha al azar con la
+                           # autocorrelacion real del TEP:
+                           # experiments/D1_racha_azar_normales.py. Ajuste como el P1
+                           # (normales 1 a 40 de train_fault00) y puntuacion de las normales 1
+                           # a datos.runs_desarrollo de test_fault00 en
+                           # deteccion.ventana_far_normal, todas ya usadas; umbral en el
+                           # cuantil 1 - tasa y fraccion de simulaciones con una racha de
+                           # protocolo.k_alarmas; y, con el limite del protocolo de cada
+                           # metodo, la fraccion de simulaciones normales cuya fraccion de
+                           # alarmas llega a min_fdr y a min_fdr_sensibilidad (un detector que
+                           # no ve el fallo). Descriptiva, para el anexo; no cambia min_fdr
+    tasas: [0.01, 0.05, 0.10, 0.15]  # la FAR nominal (1 - protocolo.alpha), min_fdr y
+                           # min_fdr_sensibilidad
+    metodos: [pca, dpca, kpca, ae]  # los candidatos de compromiso.deteccion
 
 diagnostico:               # (v0.3)
   incluir_normal: false    # (2026-10-26) la clase normal NO entra en el promedio de la
@@ -508,22 +541,29 @@ compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de 
                             # macro-F1 sin la normal en los 17 fallos sin 3, 9 y 15
       - {metrica: log10_inferencia_s, direccion: min, empate: 1.0}  # como en deteccion
 
-coste:                      # (v0.3) PENDIENTE (parrafo 369; tfmfdd.cost.measure_cost). El
-                            # tiempo de inferencia por muestra en linea lo usa compromiso.*
-                            # (2026-11-03), con batch_size = 1: el procedimiento (con que
-                            # replica y que datos se mide; el KPCA va sin submuestreo,
-                            # kpca.submuestreo) se fija antes de medirlo
-  maquina_referencia: null
-  hilos_blas: null
-  hilos_torch: null
-  ajuste_incluye: null      # calibracion de limites, parada temprana, busqueda...
-  batch_size: null          # inferencia en linea (1) o por lotes, para la tabla de coste;
-                            # compromiso.* usa 1
-  n_repeats_fit: null
-  n_warmup_fit: null
-  n_repeats_infer: null
-  n_warmup_infer: null
-  memoria_reportada: null   # pico del ajuste, de la inferencia o de vida del proceso
+coste:                      # (v0.3; fijado el 2026-12-02) parrafo 369; cost.measure_cost.
+                            # El tiempo de inferencia por muestra en linea lo usa compromiso.*
+                            # (2026-11-03), con batch_size = 1. Procedimiento: los cuatro
+                            # candidatos de compromiso.deteccion, en CPU, cada uno en un proceso
+                            # nuevo con solo sus datos; ajuste con las normales del reparto del
+                            # P1 (train_fault00, ya usadas) e inferencia con la simulacion 1 de
+                            # test_fault00 (desarrollo): ninguna simulacion confirmatoria. El
+                            # KPCA, sin submuestreo
+  maquina_referencia: "ASUS TUF F15, Intel Core i7-13620H, 16 GB, Windows 11, CPU"
+                            # la del PC de Pablo; cost.machine_info registra el resto. Sin GPU:
+                            # la referencia es la CPU (y la memoria lo dice)
+  hilos_blas: 1             # en linea, una muestra cada vez; el mismo en los cuatro metodos
+  hilos_torch: 1
+  ajuste_incluye: ajuste_y_calibracion  # el ajuste y el limite con las normales reservadas; en
+                            # el autoencoder, con la parada temprana. No hay busqueda de
+                            # hiperparametros que medir
+  batch_size: 1             # inferencia en linea, la de compromiso.*
+  n_repeats_fit: 3
+  n_warmup_fit: 1
+  n_repeats_infer: 5        # pasadas completas de las 960 muestras
+  n_warmup_infer: 10
+  memoria_reportada: ajuste_e_inferencia  # el pico del ajuste y el de la inferencia, esta con
+                            # infer_memory = "subprocess", para que los dos puedan ser exactos
 
 robustez:                   # (v0.3) PENDIENTE. Adaptacion del indice de Bernal-de
                             # Lazaro et al. (2018), "con la rejilla de niveles de ruido,

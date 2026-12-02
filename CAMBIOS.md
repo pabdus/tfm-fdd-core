@@ -4,6 +4,27 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Adenda: el δ del retardo, la confirmación del umbral y de la convención, y el coste (2 de diciembre de 2026)
+
+Las piezas A, B y C de la hoja `Revisiones_E2/Decision_Retardo_Coste_02dic/` (segunda fila del 2026-12-02 en `docs/decisiones.md`). Es lo que faltaba antes de la primera ejecución confirmatoria de detección; va en la etiqueta v0.5.
+
+- `configs/baseline.yaml` y su copia: `contrastes.delta.retardo_muestras = 3` (9 minutos; ancla, la ventana de la regla de detección) y las diez claves de `coste` (máquina de referencia en CPU, un hilo de BLAS y uno de torch, lote de 1, 1 y 3 ajustes, 10 y 5 inferencias, el pico del ajuste y el de la inferencia), con el procedimiento en el comentario: datos de desarrollo y ninguna simulación confirmatoria. Los comentarios de `protocolo.min_fdr` y `protocolo.retardo_convencion` dicen que quedan confirmados. Quedan 19 claves en null.
+- `docs/decisiones.md`: la fila, con la declaración de lo visto antes de decidir el δ, y el recuento.
+- Pruebas: `tests/test_adenda_retardo_coste_02dic.py`, nuevo (3 pruebas). Se actualizan los recuentos de claves en null (30 a 19) de `tests/test_adenda_kpca_hipotesis_19nov.py`, `tests/test_adenda_umbral_fdr_02dic.py`, `tests/test_decisiones_26_29oct.py` y `tests/test_v03_experimentos.py`, y las dos pruebas que usaban `contrastes.delta.retardo_muestras` como ejemplo de clave en null pasan a `contrastes.delta.macro_f1`.
+
+**Qué resultados quedan afectados:** ninguno. Todavía no se ha medido el coste ni se ha ejecutado el criterio de compromiso.
+
+### Adenda: el umbral de la racha al azar del retardo (2 de diciembre de 2026)
+
+Respuesta a la corrección del director de la E2 (4.3.3: justificar `protocolo.min_fdr` con literatura o con un análisis de sensibilidad). Fila del 2026-12-02 en `docs/decisiones.md`; cálculo de partida en `Revisiones_E2/Umbral_FDR_02dic/`. Va en la etiqueta v0.5 con la adenda del KPCA, antes de cualquier ejecución confirmatoria de detección.
+
+- `configs/baseline.yaml` y su copia: claves nuevas con valor `protocolo.min_fdr_sensibilidad` (`[0.05, 0.15]`: la mediana del retardo y el orden de `compromiso.deteccion` también con esos umbrales, en una tabla aparte y descriptiva), `deteccion.persistencia_retardo` (`fdr_h1`, `fdr_h2` y `persistence_gap` junto al retardo, informativas) y `deteccion.racha_azar_normales` (la calibración empírica: tasas 0,01, 0,05, 0,10 y 0,15; métodos PCA, DPCA, KPCA y el autoencoder). `protocolo.min_fdr` sigue en 0,10; siguen 30 claves en null.
+- `docs/decisiones.md`: la fila y el recuento.
+- `experiments/D1_racha_azar_normales.py`, nuevo: ajusta como el P1 (reutiliza su reparto, su carga y sus ajustes), puntúa las normales de desarrollo de `test_fault00` en la ventana de la FAR, fija el umbral en el cuantil 1 - tasa y cuenta la fracción de simulaciones con una racha de `protocolo.k_alarmas`; al lado, la correlación de la indicadora entre muestras seguidas y las probabilidades exactas del modelo independiente y del de Markov. En un segundo CSV (`D1_racha_azar_normales_limite.csv`), con el límite del protocolo de cada método: la FAR realizada por simulación normal, su máximo y la fracción de simulaciones que llega a `min_fdr` y a los de `min_fdr_sensibilidad` (un detector que no ve el fallo). Solo lee normales ya usadas (comprobado con `data.seen_runs`, como el P1) y escribe `results/summary/D1_racha_azar_normales.csv` con su procedencia. El autoencoder necesita PyTorch; `--metodos` permite dejarlo fuera.
+- Pruebas: `tests/test_adenda_umbral_fdr_02dic.py`, nuevo (17 pruebas): las claves y la fila; que la sensibilidad se recalcula con `detected` y `fdr` de `metrics.evaluate_run` sin otra ejecución; la probabilidad exacta frente a `racha_azar.csv` y frente a una simulación de Markov; la tabla con alarmas independientes y agrupadas; la tabla del límite del protocolo; un NaN corta la racha; D1 de punta a punta con Parquet sintéticos.
+
+**Qué resultados quedan afectados:** ninguno. No cambia `metrics`, `stats` ni ningún valor anterior del yaml; el retardo de los resultados de desarrollo no se recalcula.
+
 ### Adenda: el KPCA en la hipótesis y en las ablaciones (19 de noviembre de 2026)
 
 Las piezas A a G de la hoja `Revisiones_E2/Decision_KPCA_Hipotesis_17nov/` (fila del 2026-11-19 en `docs/decisiones.md`). Va con el código del KPCA en la etiqueta v0.5, antes del P1 ampliado y de cualquier ejecución confirmatoria.
