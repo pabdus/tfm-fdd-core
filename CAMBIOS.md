@@ -4,6 +4,28 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### H1 y H2 antes de la ejecución confirmatoria: FDR a FAR igualada, tolerancia a fallos y congelación del análisis (3 de diciembre de 2026)
+
+Código; no cambia ninguna regla de decisión del prerregistro. Lo que añade es descriptivo o es una negativa más a correr; la prueba de signo y la definición de la FDR a FAR igualada se declaran en la fila del registro del viernes, antes de la etiqueta.
+
+- `experiments/H1_deteccion_confirmatoria.py`:
+  - Calcula la FDR a FAR igualada, que la fila del 2026-10-15 y `hipotesis.metrica_ventaja` declaran como descriptiva y que H1 no guardaba: por réplica, detector y brazo, el umbral es el cuantil `protocolo.alpha` (0,99; FAR nominal 1 - alpha), con `limites_protocolo.quantile_method`, del estadístico en la ventana de las simulaciones de test_fault00 del grupo; `fdr_far_igualada` es la fracción de la ventana del fichero con fallo por encima (columnas `fdr_far_igualada` y `umbral_far_igualada`). En la regla T2 o SPE depende del brazo, porque el índice combinado usa los límites de cada brazo.
+  - Si en una simulación no se puede medir el tramo copiado (faltan muestras tras el inicio), ya no aborta: `copied_after_onset` sale NaN y `copiado_error` dice por qué. Si la simulación no es gemela de su normal, sigue deteniéndose: de esa pareja salen `far_gemela`, el exceso y la PR-AUC.
+  - Si el KPCA, su brazo de sensibilidad o el autoencoder fallan al ajustarse en una réplica, el candidato sale de esa réplica y se reporta como desviación (`compromiso.deteccion`), en `H1_modelos.csv` (columna `fallo`), en la procedencia y en pantalla. Un error de configuración no cuenta como fallo: detiene la ejecución. PCA y DPCA siguen siendo obligatorios.
+  - Rama del "no" del KPCA, por el yaml: si una adenda lo saca de `hipotesis.metodos`, H1 lo sigue ajustando como candidato del compromiso (papel `candidato`), solo con su brazo limpio y sin los brazos del factor 1, y no exige el CSV del P1 del KPCA.
+  - Congelación del análisis: H1 guarda la SHA-256 de H2 al empezar (`codigo_h2_sha256`, fuera de la firma de reanudar, y se niega a reanudar si H2 cambió) y la de C1 (`c1_sha256`). Lo que tiene que estar confirmado en git antes de correr incluye H2 y `results/summary/C1_coste_detectores.csv` con su procedencia.
+- `experiments/H2_veredicto_deteccion.py`:
+  - Se niega (fuera de ensayo) si el código no es el mismo con que corrió H1 (`codigo_sha256`), si H2 no es el que había cuando empezó H1 (`codigo_h2_sha256`), o si el coste no es `results/summary/C1_coste_detectores.csv` con la SHA-256 que guardó H1.
+  - El factor 1 incluye el KPCA solo si está en `hipotesis.metodos` (cinco contrastes, o cuatro). Si el KPCA falló en todas las réplicas, su contraste sale "no contrastable" y cuenta en Holm con p = 1, en lugar de impedir todo el análisis.
+  - Lleva a su procedencia y a pantalla las desviaciones de H1 y las simulaciones sin tramo copiado medible; `H2_tramo_copiado.csv` cuenta estas aparte (`n_no_medible`).
+  - Nuevas salidas descriptivas: `H2_hipotesis_signo.csv` (prueba de signo sobre las ventajas de réplica menos delta, sensibilidad a la simetría del Wilcoxon, con Holm para la relevancia; sin el suelo ni los controles, no es un veredicto) y `H2_dispersion_replicas.csv` (media, desviación, mínimo y máximo de las medias de réplica y varianza entre réplicas por ANOVA de un factor aleatorio, para cada ventaja de la familia y los controles y el exceso de cada método en cada fallo).
+  - La FDR a FAR igualada entra en `H2_replicas.csv`, `H2_descriptiva.csv` y las tablas del compromiso; el T2 y la regla T2 o SPE de PCA y DPCA salen en el compromiso como filas descriptivas ("solo en la figura", como dice el yaml), fuera del criterio.
+  - Una réplica en la que un método no se ejecutó da NaN en su ventaja (unidad no válida) en lugar de abortar.
+- `tfmfdd/stats.py`: solo textos de mensajes y de un docstring (la unidad "réplica" desde la fila del 2026-11-03); no cambia ningún cálculo.
+- Pruebas: `tests/test_h1_h2_confirmatorio_02dic.py`, nueve pruebas nuevas, 33 en total (FDR a FAR igualada recalculada a mano, tramo copiado tolerante, candidato que falla, método ausente en una réplica, rama sin KPCA, componente de varianza, prueba de signo y dispersión, código congelado y C1 obligatorio, huellas de código y rutas). Revisado por un agente independiente: sin bloqueantes; sus cuatro hallazgos importantes y los menores, atendidos en dos vueltas.
+
+**Qué resultados quedan afectados:** ninguno (todavía no hay resultados confirmatorios). La huella del código cambia: una ejecución parcial de H1 con el código anterior no se reanuda.
+
 ### Ejecución confirmatoria de detección (H1) y su análisis (H2) (2 de diciembre de 2026)
 
 Código de lo ya prerregistrado; no cambia el prerregistro. Revisado por un agente independiente en dos vueltas (catorce hallazgos de la primera, cuatro de la segunda, atendidos).

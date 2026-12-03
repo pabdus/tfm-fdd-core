@@ -54,8 +54,24 @@ Que hace, todo desde configs/baseline.yaml y sin ningun valor tecleado:
    (datos.tramo_copiado: no se descarta ninguna fila; solo se guarda) y la
    PR-AUC de deteccion.pr_auc_conjunto (por_simulacion_con_gemela: la ventana
    del fichero con fallo frente a la misma de su gemela, prevalencia del 50 %;
-   por brazo, porque la regla T2 o SPE depende de los limites). Asi H2 no
-   tiene que volver a leer ninguna simulacion confirmatoria.
+   por brazo, porque la regla T2 o SPE depende de los limites) y la FDR a FAR
+   igualada (descriptiva, fila del 2026-10-15): por replica, detector y brazo,
+   el umbral es el cuantil protocolo.alpha (0,99; FAR nominal 1 - alpha) del
+   estadistico en la ventana de las simulaciones de test_fault00 de su grupo,
+   con limites_protocolo.quantile_method, y fdr_far_igualada es la fraccion de
+   muestras de la ventana por encima de el (sin regla de rachas).
+   Asi H2 no tiene que volver a leer ninguna simulacion confirmatoria.
+5. Lo que falla no aborta la ejecucion si el registro lo trata como dato: si
+   en una simulacion no se puede medir el tramo copiado (faltan muestras), sale
+   NaN y copiado_error dice por que (si no es gemela de su normal, se detiene);
+   si el KPCA, su brazo de sensibilidad o el
+   autoencoder fallan al ajustarse en una replica, ese candidato sale de la
+   replica y se reporta como desviacion (compromiso.deteccion), en
+   H1_modelos.csv (columna fallo) y en la procedencia. PCA y DPCA no: sin
+   baselines no hay replica, y la ejecucion se detiene.
+6. El KPCA esta en la hipotesis y en el factor 1 si esta en hipotesis.metodos
+   (adenda del 2026-11-19); si una adenda lo saca, sigue como candidato del
+   compromiso, solo con su brazo limpio (papel = candidato).
 
 Salidas, en --out (por defecto results/raw/H1, que git no versiona: el CSV
 por simulacion pesa del orden de 100 MB con n = 400):
@@ -75,9 +91,10 @@ Negativas (codigo 2, sin abrir ningun Parquet):
     o por la variable TFMFDD_CONFIG);
   - tfmfdd no se importa del repositorio (hace falta pip install -e .);
   - el CSV de ids no coincide con lo que calcula I0_ids_rieth.py;
-  - el yaml, docs/decisiones.md, el CSV de ids, los dos CSV del P1 (en
-    results/summary, con su .provenance.json), tfmfdd y los scripts H1, P1 e
-    I0 no estan confirmados en git tal cual (provenance.committed_status, el
+  - el yaml, docs/decisiones.md, el CSV de ids, los CSV del P1 (el del KPCA
+    si esta en hipotesis.metodos) y el de C1 (en results/summary, con su
+    .provenance.json), tfmfdd y los scripts H1, H2, P1 e I0 no estan
+    confirmados en git tal cual (provenance.committed_status, el
     de V1), o HEAD no tiene etiqueta. Como los CSV del P1 y la fila de n se
     confirman despues de la etiqueta del prerregistro, la secuencia es:
     etiqueta del prerregistro, P1, commit del P1 y de la fila de n, otra
@@ -158,6 +175,8 @@ METODO_KPCA_SENS = "kpca_sensibilidad"
 PAPEL_HIPOTESIS = "hipotesis"          # hipotesis.baselines y hipotesis.metodos
 PAPEL_SECUNDARIO = "secundario"        # hipotesis.baselines_secundarios
 PAPEL_SENSIBILIDAD = "sensibilidad"    # kpca.ancho_sensibilidad, descriptivo
+PAPEL_CANDIDATO = "candidato"          # el KPCA si no esta en hipotesis.metodos: solo compromiso.deteccion
+C1_CSV = RAIZ / "results" / "summary" / "C1_coste_detectores.csv"
 
 
 class NoSeEjecuta(RuntimeError):
@@ -233,13 +252,19 @@ def n_por_regla(cfg: dict, celdas: pd.DataFrame, n_libres: int) -> dict:
             "tope": int(n_libres), "recortada_por_tope": n > int(n_libres)}
 
 
-def leer_p1(carpeta: Path) -> pd.DataFrame:
-    """Las celdas de los dos CSV del P1 (el del autoencoder y el del KPCA), juntas."""
+def nombres_p1(cfg: dict) -> list[str]:
+    """Los CSV del P1 que la regla de n necesita: el del autoencoder y, si el KPCA esta en
+    hipotesis.metodos, el del KPCA."""
+    return [P1_AE] + ([P1_KPCA] if kpca_en_hipotesis(cfg) else [])
+
+
+def leer_p1(carpeta: Path, nombres=(P1_AE, P1_KPCA)) -> pd.DataFrame:
+    """Las celdas de los CSV del P1 (por defecto, el del autoencoder y el del KPCA), juntas."""
     tablas = []
-    for nombre in (P1_AE, P1_KPCA):
+    for nombre in nombres:
         ruta = Path(carpeta) / nombre
         if not ruta.is_file():
-            raise NoSeEjecuta(f"no esta {ruta}: la regla de n necesita las doce celdas del P1 (el del KPCA se "
+            raise NoSeEjecuta(f"no esta {ruta}: la regla de n necesita {', '.join(nombres)} (el del KPCA se "
                               "ejecuta con --metodo kpca)")
         tablas.append(pd.read_csv(ruta, float_precision="round_trip"))
     return pd.concat(tablas, ignore_index=True)
@@ -329,24 +354,37 @@ def detectores_lineales(cfg: dict) -> list[dict]:
              "papel": d["papel"]} for d in todos]
 
 
+def kpca_en_hipotesis(cfg: dict) -> bool:
+    """El KPCA esta en la familia de la hipotesis y en el factor 1 (adenda del 2026-11-19) si y solo si
+    esta en hipotesis.metodos. Si una adenda lo saca, sigue como candidato de compromiso.deteccion,
+    solo con su brazo limpio."""
+    return METODO_KPCA in tuple(config.require(cfg, "hipotesis.metodos"))
+
+
 def brazos(cfg: dict) -> dict:
     """{estadistico: [brazos]} de PCA y DPCA, y "kpca": [brazos], de ablaciones.brazos_factor1*."""
     b1 = config.require(cfg, "ablaciones.brazos_factor1")
-    bk = config.require(cfg, "ablaciones.brazos_factor1_kpca")
     if b1.get("limpio") != LIMPIO_YAML or b1.get("sucio_principal") != SUCIO_YAML:
         raise NoSeEjecuta(f"ablaciones.brazos_factor1: limpio {b1.get('limpio')!r} y sucio_principal "
                           f"{b1.get('sucio_principal')!r}; este script ejecuta {LIMPIO_YAML} y {SUCIO_YAML}")
-    desconocidos = sorted(set(b1["secundarios"]) - set(SECUNDARIOS)) + sorted(set(bk["secundarios"]) - {"reservada_14"})
+    if config.require(cfg, "kpca.estadistico") != "spe":
+        raise NoSeEjecuta("el KPCA se monitoriza con su SPE (kpca.estadistico)")
+    desconocidos = sorted(set(b1["secundarios"]) - set(SECUNDARIOS))
+    brazos_kpca = [BRAZO_LIMPIO]
+    if kpca_en_hipotesis(cfg):
+        bk = config.require(cfg, "ablaciones.brazos_factor1_kpca")
+        desconocidos += sorted(set(bk["secundarios"]) - {"reservada_14"})
+        if list(bk["estadisticos"]) != ["spe"]:
+            raise NoSeEjecuta("el KPCA del factor 1 es solo con su SPE (brazos_factor1_kpca)")
+        brazos_kpca = [BRAZO_LIMPIO, BRAZO_EN_MUESTRA] + list(bk["secundarios"])
     if desconocidos:
         raise NoSeEjecuta(f"brazos secundarios que este script no sabe ejecutar: {desconocidos}")
-    if list(bk["estadisticos"]) != ["spe"] or config.require(cfg, "kpca.estadistico") != "spe":
-        raise NoSeEjecuta("el KPCA del factor 1 es solo con su SPE (brazos_factor1_kpca y kpca.estadistico)")
     por_estadistico = {}
     for s in ("t2", "spe"):
         por_estadistico[s] = [BRAZO_LIMPIO, BRAZO_EN_MUESTRA] + [a for a in b1["secundarios"] if s in SECUNDARIOS[a]]
     por_estadistico["t2_o_spe"] = [BRAZO_LIMPIO] + [a for a in BRAZOS_T2_O_SPE
                                                     if a == BRAZO_EN_MUESTRA or a in b1["secundarios"]]
-    return {**por_estadistico, METODO_KPCA: [BRAZO_LIMPIO, BRAZO_EN_MUESTRA] + list(bk["secundarios"])}
+    return {**por_estadistico, METODO_KPCA: brazos_kpca}
 
 
 def n_reservada(nombre: str) -> int:
@@ -440,7 +478,7 @@ def limite_kpca(kpca: KPCAMonitor, X) -> float:
 
 
 def ajustar_kpca(cfg: dict, normales: pd.DataFrame, ids: dict, brazos_kpca, ensayo: bool) -> dict:
-    """KPCA principal (con sus brazos del factor 1) y el de sensibilidad, con las mismas normales."""
+    """KPCA principal con sus brazos del factor 1 (los de brazos_kpca)."""
     X_fit = data.values(_bloque(normales, ids["ajuste"]))
     X_cal = data.values(_bloque(normales, ids["cal"]))
     principal = KPCAMonitor.from_config(cfg).fit(X_fit, X_cal, calibration="holdout")
@@ -451,8 +489,14 @@ def ajustar_kpca(cfg: dict, normales: pd.DataFrame, ids: dict, brazos_kpca, ensa
         elif brazo.startswith("reservada_"):
             limites[brazo] = limite_kpca(principal, data.values(_bloque(
                 normales, ids_reservada(ids["cal"], n_reservada(brazo), ensayo))))
-    sens = KPCAMonitor.from_config(cfg, arm="sensibilidad").fit(X_fit, X_cal, calibration="holdout")
-    return {"principal": principal, "limites": limites, "sensibilidad": sens}
+    return {"principal": principal, "limites": limites}
+
+
+def ajustar_kpca_sensibilidad(cfg: dict, normales: pd.DataFrame, ids: dict) -> KPCAMonitor:
+    """El brazo de sensibilidad del ancho (kpca.ancho_sensibilidad), con las mismas normales."""
+    X_fit = data.values(_bloque(normales, ids["ajuste"]))
+    X_cal = data.values(_bloque(normales, ids["cal"]))
+    return KPCAMonitor.from_config(cfg, arm="sensibilidad").fit(X_fit, X_cal, calibration="holdout")
 
 
 # --------------------------------------------------------------- evaluacion
@@ -464,7 +508,8 @@ def _parametros_deteccion(cfg: dict) -> dict:
             "delay_convention": config.require(cfg, "protocolo.retardo_convencion")}
 
 
-def detectores_de_la_replica(dets: list[dict], lineales: dict, kp: dict, ae: dict | None, brazos_por_est: dict):
+def detectores_de_la_replica(dets: list[dict], lineales: dict, kp: dict | None, sens: KPCAMonitor | None,
+                             ae: dict | None, brazos_por_est: dict, papel_kpca: str = PAPEL_HIPOTESIS):
     """Lista de (metodo, brazo, papel, estadistico, modelo, funcion de los estadisticos -> (s, limite)).
 
     `modelo` dice que estadisticos hacen falta: ("lineal", lags), "kpca", "kpca_sens" o "ae".
@@ -480,11 +525,13 @@ def detectores_de_la_replica(dets: list[dict], lineales: dict, kp: dict, ae: dic
             else:                                        # PCAMonitor.combined_index, con los limites del brazo
                 f = (lambda st, lt2=lt2, lspe=lspe: (np.maximum(st[0] / lt2, st[1] / lspe), 1.0))
             salida.append((d["nombre"], brazo, d["papel"], d["estadistico"], ("lineal", d["lags"]), f))
-    for brazo, l in kp["limites"].items():
-        salida.append((METODO_KPCA, brazo, PAPEL_HIPOTESIS, "spe", "kpca", (lambda st, l=l: (st[1], l))))
-    ls = float(kp["sensibilidad"].spe_limit_)
-    salida.append((METODO_KPCA_SENS, BRAZO_LIMPIO, PAPEL_SENSIBILIDAD, "spe", "kpca_sens",
-                   (lambda st, l=ls: (st[1], l))))
+    if kp is not None:
+        for brazo, l in kp["limites"].items():
+            salida.append((METODO_KPCA, brazo, papel_kpca, "spe", "kpca", (lambda st, l=l: (st[1], l))))
+    if sens is not None:
+        ls = float(sens.spe_limit_)
+        salida.append((METODO_KPCA_SENS, BRAZO_LIMPIO, PAPEL_SENSIBILIDAD, "spe", "kpca_sens",
+                       (lambda st, l=ls: (st[1], l))))
     if ae is not None:
         u = float(ae["umbral"])
         salida.append((METODO_AE, BRAZO_LIMPIO, PAPEL_HIPOTESIS, "error_reconstruccion", "ae",
@@ -497,8 +544,10 @@ def estadisticos(modelos: dict, X, runs, samples, P1) -> dict:
     st = {}
     for lags, m in modelos["lineales"]["base"].items():
         st[("lineal", lags)] = m.score(X, runs=runs, samples=samples)
-    st["kpca"] = modelos["kpca"]["principal"].score(X)
-    st["kpca_sens"] = modelos["kpca"]["sensibilidad"].score(X)
+    if modelos["kpca"] is not None:
+        st["kpca"] = modelos["kpca"]["principal"].score(X)
+    if modelos["kpca_sens"] is not None:
+        st["kpca_sens"] = modelos["kpca_sens"].score(X)
     if modelos["ae"] is not None:
         ae = modelos["ae"]
         st["ae"] = P1.error_reconstruccion(ae["red"], ae["escalador"].transform(X))
@@ -516,6 +565,56 @@ def pr_auc_con_gemela(fallo, gemela) -> dict:
             "pr_auc_prevalence": float(etiquetas[validas].mean())}
 
 
+#: los errores de data.effective_onset que solo impiden medir el tramo (faltan muestras posteriores
+#: al inicio o no estan seguidas). Los demas (no es copia exacta de su gemela antes del inicio, faltan
+#: muestras de la gemela) dicen que la pareja fallo-gemela no es la que se cree, y de esa pareja salen
+#: far_gemela, exceso_far_gemela y la PR-AUC: esos detienen la ejecucion.
+TRAMO_TOLERADO = ("no trae muestras posteriores", "no trae seguidas")
+
+
+def tramo_copiado(d: pd.DataFrame, normal: pd.DataFrame, onset: int) -> pd.DataFrame:
+    """data.effective_onset, sin abortar la ejecucion si solo falla la medida del tramo.
+
+    datos.tramo_copiado solo guarda el tramo. Si en una simulacion no se puede medir (TRAMO_TOLERADO),
+    su copied_after_onset sale NaN y `copiado_error` dice por que; las demas se miden igual. Si la
+    simulacion no es gemela de su normal, se detiene (ValueError).
+    """
+    try:
+        return data.effective_onset(d, normal, onset).assign(copiado_error="")
+    except ValueError:
+        pass
+    filas = []
+    for sim, g in d.groupby("simulationRun", sort=True):
+        try:
+            filas.append(data.effective_onset(g, normal[normal["simulationRun"] == sim], onset)
+                         .assign(copiado_error=""))
+        except ValueError as exc:
+            if not any(t in str(exc) for t in TRAMO_TOLERADO):
+                raise
+            filas.append(pd.DataFrame([{"faultNumber": int(g["faultNumber"].iloc[0]), "simulationRun": int(sim),
+                                        "onset": int(onset), "effective_onset": np.nan,
+                                        "copied_after_onset": np.nan, "separates": np.nan,
+                                        "copiado_error": str(exc)[:300]}]))
+            print(f"  AVISO: tramo copiado no medible en fallo {int(g['faultNumber'].iloc[0])}, simulacion "
+                  f"{int(sim)}: {str(exc)[:160]}", file=sys.stderr)
+    return pd.concat(filas, ignore_index=True)
+
+
+def umbral_far_igualada(valores, alpha: float, quantile_method: str) -> float:
+    """El umbral de la FDR a FAR igualada (descriptiva; fila del 2026-10-15): el cuantil alpha
+    (protocolo.alpha = 0,99: FAR nominal 1 - alpha) del estadistico en la ventana de las simulaciones
+    de test_fault00 del grupo de la replica, con limits.limit_empirical.
+
+    En la regla T2 o SPE, el estadistico es max(T2 / lt2, SPE / lspe) con los limites de cada brazo:
+    su FDR a FAR igualada es la de la regla combinada con ese peso relativo, y cambia con el brazo.
+    """
+    if not len(valores):
+        return np.nan
+    v = np.concatenate([np.asarray(x, dtype=float) for x in valores])
+    v = v[~np.isnan(v)]
+    return float(limits.limit_empirical(v, alpha, method=quantile_method)) if v.size else np.nan
+
+
 def evaluar_replica(r: int, modelos: dict, grupo, fallos, root, cfg: dict, P1) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Filas por (detector, brazo, fallo, simulacion) de la replica r en su grupo, y el tramo copiado."""
     det = _parametros_deteccion(cfg)
@@ -526,11 +625,17 @@ def evaluar_replica(r: int, modelos: dict, grupo, fallos, root, cfg: dict, P1) -
     normal = data.load_rieth(0, "test", runs=grupo, root=root)
     filas, copiado = [], []
     gemelas = {}                     # (metodo, brazo, simulacion) -> estadistico de test_fault00 en la ventana
+    umbrales = None                  # (metodo, brazo) -> umbral de la FDR a FAR igualada
+    alpha = config.require(cfg, "protocolo.alpha")
+    quantile_method = config.require(cfg, "limites_protocolo.quantile_method")   # el de los limites
     for fallo in [0, *fallos]:
         d = normal if fallo == 0 else data.load_rieth(fallo, "test", runs=grupo, root=root)
         if fallo:
-            ef = data.effective_onset(d, normal, onset)
-            copiado.append(ef.assign(replica=r))
+            copiado.append(tramo_copiado(d, normal, onset).assign(replica=r))
+            if umbrales is None:
+                umbrales = {(m, b): umbral_far_igualada([v for (m2, b2, _), v in gemelas.items()
+                                                         if (m2, b2) == (m, b)], alpha, quantile_method)
+                            for m, b, *_ in lista}
         for sim, g in d.groupby("simulationRun", sort=True):
             g = g.sort_values("sample")
             X = data.values(g)
@@ -543,9 +648,14 @@ def evaluar_replica(r: int, modelos: dict, grupo, fallos, root, cfg: dict, P1) -
                 tramo = np.asarray(s, dtype=float)[ventana[0]:ventana[1]]
                 if fallo == 0:
                     gemelas[(metodo, brazo, int(sim))] = tramo
-                    auc = {"pr_auc": np.nan, "pr_auc_prevalence": np.nan}
+                    auc = {"pr_auc": np.nan, "pr_auc_prevalence": np.nan, "fdr_far_igualada": np.nan,
+                           "umbral_far_igualada": np.nan}
                 else:
-                    auc = pr_auc_con_gemela(tramo, gemelas[(metodo, brazo, int(sim))])
+                    u = umbrales[(metodo, brazo)]
+                    validos = tramo[~np.isnan(tramo)]
+                    auc = {**pr_auc_con_gemela(tramo, gemelas[(metodo, brazo, int(sim))]),
+                           "fdr_far_igualada": float(np.mean(validos > u)) if validos.size and np.isfinite(u)
+                           else np.nan, "umbral_far_igualada": u}
                 filas.append({"replica": r, "method": metodo, "arm": brazo, "papel": papel, "statistic": est,
                               "faultNumber": int(fallo), "simulationRun": int(sim), **res, **auc,
                               "limit": float(limite)})
@@ -556,7 +666,7 @@ def evaluar_replica(r: int, modelos: dict, grupo, fallos, root, cfg: dict, P1) -
     tabla["exceso_far_gemela"] = tabla["fdr"] - tabla["far_gemela"]
     cop = pd.concat(copiado, ignore_index=True) if copiado else pd.DataFrame(
         columns=["faultNumber", "simulationRun", "onset", "effective_onset", "copied_after_onset", "separates",
-                 "replica"])
+                 "copiado_error", "replica"])
     tabla = tabla.merge(cop[["faultNumber", "simulationRun", "copied_after_onset"]],
                         on=["faultNumber", "simulationRun"], how="left")
     return tabla, cop
@@ -571,14 +681,19 @@ def filas_modelos(r: int, modelos: dict) -> list[dict]:
                       "t2_limit": float(m.t2_limit_), "spe_limit": float(m.spe_limit_),
                       "t2_source": m.limit_source_["t2"], "spe_source": m.limit_source_["spe"]})
     kp = modelos["kpca"]
-    for brazo, l in kp["limites"].items():
-        filas.append({"replica": r, "method": METODO_KPCA, "arm": brazo, "n_components": int(kp["principal"].n_components_),
-                      "alpha": float(kp["principal"].alpha), "spe_limit": l, "kpca_width": float(kp["principal"].width_),
-                      "n_fit": int(kp["principal"].n_fit_)})
-    s = kp["sensibilidad"]
-    filas.append({"replica": r, "method": METODO_KPCA_SENS, "arm": BRAZO_LIMPIO, "n_components": int(s.n_components_),
-                  "alpha": float(s.alpha), "spe_limit": float(s.spe_limit_), "kpca_width": float(s.width_),
-                  "n_fit": int(s.n_fit_)})
+    if kp is not None:
+        for brazo, l in kp["limites"].items():
+            filas.append({"replica": r, "method": METODO_KPCA, "arm": brazo,
+                          "n_components": int(kp["principal"].n_components_), "alpha": float(kp["principal"].alpha),
+                          "spe_limit": l, "kpca_width": float(kp["principal"].width_),
+                          "n_fit": int(kp["principal"].n_fit_)})
+    s = modelos["kpca_sens"]
+    if s is not None:
+        filas.append({"replica": r, "method": METODO_KPCA_SENS, "arm": BRAZO_LIMPIO,
+                      "n_components": int(s.n_components_), "alpha": float(s.alpha),
+                      "spe_limit": float(s.spe_limit_), "kpca_width": float(s.width_), "n_fit": int(s.n_fit_)})
+    for metodo, mensaje in modelos["fallos"]:
+        filas.append({"replica": r, "method": metodo, "arm": BRAZO_LIMPIO, "fallo": mensaje})
     ae = modelos["ae"]
     if ae is not None:
         filas.append({"replica": r, "method": METODO_AE, "arm": BRAZO_LIMPIO, "ae_limit": float(ae["umbral"]),
@@ -587,13 +702,34 @@ def filas_modelos(r: int, modelos: dict) -> list[dict]:
     return filas
 
 
+def _candidato(nombre: str, fallos: list, funcion, *args):
+    """Ajusta un candidato no lineal; si falla, sale de la replica y se reporta como desviacion
+    (compromiso.deteccion: "porque no se ejecuto o porque fallo"). PCA y DPCA no pasan por aqui:
+    sin baselines no hay replica."""
+    try:
+        return funcion(*args)
+    except (NoSeEjecuta, KeyError):                     # configuracion: igual en todas las replicas, se detiene
+        raise
+    except Exception as exc:                            # el fallo se registra; nunca se calla
+        if type(exc).__name__ == "DecisionPendiente":   # la de P1: una clave por decidir, no un fallo
+            raise
+        mensaje = f"{type(exc).__name__}: {str(exc)[:280]}"
+        fallos.append((nombre, mensaje))
+        print(f"  AVISO: {nombre} fallo en esta replica y sale de ella (desviacion): {mensaje}", file=sys.stderr)
+        return None
+
+
 def ajustar_replica(cfg: dict, lim: dict, normales: pd.DataFrame, ids: dict, dets, brazos_por_est, hp,
                     ensayo: bool, P1, con_ae: bool = True) -> dict:
     lineales = ajustar_lineales(cfg, lim, normales, ids, dets, brazos_por_est, ensayo, P1)
-    kp = ajustar_kpca(cfg, normales, ids, brazos_por_est[METODO_KPCA], ensayo)
-    ae = P1.ajustar_autoencoder(cfg, normales, ids, hp, lim["quantile_method"]) if con_ae else None
-    modelos = {"lineales": lineales, "kpca": kp, "ae": ae}
-    modelos["lista"] = detectores_de_la_replica(dets, lineales, kp, ae, brazos_por_est)
+    fallos = []
+    kp = _candidato(METODO_KPCA, fallos, ajustar_kpca, cfg, normales, ids, brazos_por_est[METODO_KPCA], ensayo)
+    sens = _candidato(METODO_KPCA_SENS, fallos, ajustar_kpca_sensibilidad, cfg, normales, ids)
+    ae = (_candidato(METODO_AE, fallos, P1.ajustar_autoencoder, cfg, normales, ids, hp, lim["quantile_method"])
+          if con_ae else None)
+    modelos = {"lineales": lineales, "kpca": kp, "kpca_sens": sens, "ae": ae, "fallos": fallos}
+    papel = PAPEL_HIPOTESIS if kpca_en_hipotesis(cfg) else PAPEL_CANDIDATO
+    modelos["lista"] = detectores_de_la_replica(dets, lineales, kp, sens, ae, brazos_por_est, papel)
     return modelos
 
 
@@ -618,8 +754,9 @@ def _argumentos(argv=None):
 
 
 def huella_codigo() -> str:
-    """SHA-256 del codigo que se ejecuta (tfmfdd y los tres scripts): una replica parcial de otro codigo
-    no se reutiliza al reanudar."""
+    """SHA-256 del codigo que se ejecuta (tfmfdd, H1, P1 e I0): una replica parcial de otro codigo no se
+    reutiliza al reanudar, y H2 se niega si cambio despues. H2 tiene su propia huella (huella_h2), que
+    se toma al empezar y no entra en la firma de reanudar."""
     h = hashlib.sha256()
     exp = RAIZ / "experiments"
     for ruta in sorted((RAIZ / "tfmfdd").rglob("*.py")) + [exp / "H1_deteccion_confirmatoria.py",
@@ -627,6 +764,12 @@ def huella_codigo() -> str:
         h.update(ruta.relative_to(RAIZ).as_posix().encode("utf-8"))
         h.update(provenance.file_sha256(ruta, text=True).encode("ascii"))
     return h.hexdigest()
+
+
+def huella_h2() -> str:
+    """SHA-256 de experiments/H2_veredicto_deteccion.py, tomada al empezar H1: el analisis queda
+    congelado antes de ver ninguna replica (H2 se niega si no coincide)."""
+    return provenance.file_sha256(RAIZ / "experiments" / "H2_veredicto_deteccion.py", text=True)
 
 
 def _firma(configuracion: dict) -> str:
@@ -667,13 +810,14 @@ def comprobar_paquete() -> None:
 
 
 #: lo que tiene que estar confirmado en git, tal cual, antes de la ejecucion que cuenta
-def rutas_confirmadas(carpeta_p1: Path) -> list[Path]:
+def rutas_confirmadas(carpeta_p1: Path, nombres=(P1_AE, P1_KPCA)) -> list[Path]:
     exp = RAIZ / "experiments"
     p1 = Path(carpeta_p1)
-    return [YAML_PROTOCOLO, RAIZ / "docs" / "decisiones.md", IDS_CSV, p1 / P1_AE, p1 / P1_KPCA,
-            provenance.provenance_path(p1 / P1_AE), provenance.provenance_path(p1 / P1_KPCA),
-            RAIZ / "tfmfdd", exp / "H1_deteccion_confirmatoria.py", exp / "P1_piloto_varianza.py",
-            exp / "I0_ids_rieth.py"]
+    return [YAML_PROTOCOLO, RAIZ / "docs" / "decisiones.md", IDS_CSV,
+            *[p1 / n for n in nombres], *[provenance.provenance_path(p1 / n) for n in nombres],
+            C1_CSV, provenance.provenance_path(C1_CSV),
+            RAIZ / "tfmfdd", exp / "H1_deteccion_confirmatoria.py", exp / "H2_veredicto_deteccion.py",
+            exp / "P1_piloto_varianza.py", exp / "I0_ids_rieth.py"]
 
 
 def comprobar_git(rutas) -> dict:
@@ -695,7 +839,7 @@ def comprobar_git(rutas) -> dict:
 
 def comprobar_n(cfg: dict, carpeta_p1: Path, n: int, libres: int) -> dict:
     """La n de datos.regla_n con el P1; --n tiene que ser esa."""
-    regla = n_por_regla(cfg, leer_p1(carpeta_p1), libres)
+    regla = n_por_regla(cfg, leer_p1(carpeta_p1, nombres_p1(cfg)), libres)
     if n != regla["n"]:
         raise NoSeEjecuta(f"--n {n} no es la n de datos.regla_n con el P1 ({regla['n']}: sigma_ref = "
                           f"{regla['sigma_ref']:.4f}, en {regla['celda_max']})")
@@ -742,8 +886,8 @@ def preparar(args, cfg: dict, info_cfg: dict, P1, I0) -> dict:
     KPCAMonitor.from_config(cfg)
     KPCAMonitor.from_config(cfg, arm="sensibilidad")
     metodos = tuple(config.require(cfg, "hipotesis.metodos"))
-    if set(metodos) != {METODO_AE, METODO_KPCA}:
-        raise NoSeEjecuta(f"hipotesis.metodos = {metodos}: este script ejecuta ae y kpca")
+    if METODO_AE not in metodos or not set(metodos) <= {METODO_AE, METODO_KPCA}:
+        raise NoSeEjecuta(f"hipotesis.metodos = {metodos}: este script ejecuta ae, con o sin kpca")
 
     if args.ensayo:
         tabla_ids = leer_ids(Path(args.ids_csv))
@@ -760,7 +904,7 @@ def preparar(args, cfg: dict, info_cfg: dict, P1, I0) -> dict:
         if not tabla_ids.equals(calculada):
             raise NoSeEjecuta(f"{IDS_CSV} no coincide con lo que calcula experiments/I0_ids_rieth.py")
         reparto = normales_por_replica(tabla_ids, cfg)
-        git = comprobar_git(rutas_confirmadas(P1_DEFECTO))
+        git = comprobar_git(rutas_confirmadas(P1_DEFECTO, nombres_p1(cfg)))
         libres = int((tabla_ids["conjunto"] == "prueba").sum())
         regla = comprobar_n(cfg, P1_DEFECTO, args.n, libres)
         fallos = list(range(1, 21))
@@ -772,7 +916,7 @@ def preparar(args, cfg: dict, info_cfg: dict, P1, I0) -> dict:
         if huellas["discrepancias"] or sin:
             raise NoSeEjecuta(f"Parquet que no coinciden con el manifiesto: {huellas['discrepancias']}; sin entrada: {sin}")
         # El manifiesto, el mismo que usaron los dos P1 (su procedencia esta confirmada en git).
-        for nombre in (P1_AE, P1_KPCA):
+        for nombre in nombres_p1(cfg):
             try:
                 p1_prov = provenance.read_provenance(P1_DEFECTO / nombre)
             except (OSError, ValueError) as exc:
@@ -819,7 +963,7 @@ def ejecutar(argv=None) -> int:
     if args.solo_n:
         try:
             libres = int((leer_ids(IDS_CSV)["conjunto"] == "prueba").sum())
-            regla = n_por_regla(cfg, leer_p1(P1_DEFECTO), libres)
+            regla = n_por_regla(cfg, leer_p1(P1_DEFECTO, nombres_p1(cfg)), libres)
         except (NoSeEjecuta, KeyError, ValueError, OSError) as exc:
             print(f"H1 no calcula n: {exc}", file=sys.stderr)
             return 2
@@ -832,6 +976,7 @@ def ejecutar(argv=None) -> int:
         return 2
     try:
         prep = preparar(args, cfg, info_cfg, P1, I0)
+        codigo_h2 = huella_h2()                           # al empezar: el analisis, congelado antes de mirar
     except (NoSeEjecuta, P1.DecisionPendiente, KeyError, ValueError, OSError) as exc:
         print(f"H1 no se ejecuta: {exc}", file=sys.stderr)
         return 2
@@ -858,6 +1003,7 @@ def ejecutar(argv=None) -> int:
         "config_sha256": info_cfg.get("sha256"),
         "reglas_sha256": huella_reglas(cfg),
         "codigo_sha256": huella_codigo(),
+        "c1_sha256": None if args.ensayo else provenance.file_sha256(C1_CSV, text=True),
         "commit": prep["git"]["commit"] if prep["git"] else None,
     }
     firma = _firma(configuracion)
@@ -884,6 +1030,10 @@ def ejecutar(argv=None) -> int:
             if guardada.get("firma") != firma:
                 print(f"H1 no sigue: la replica {r} de {parciales} es de otra configuracion.", file=sys.stderr)
                 return 2
+            if guardada.get("codigo_h2_sha256", codigo_h2) != codigo_h2:
+                print(f"H1 no sigue: H2 cambio desde que empezo la ejecucion (replica {r}); el analisis se "
+                      "congela antes de mirar ninguna replica.", file=sys.stderr)
+                return 2
             print(f"replica {r}: ya estaba ({destino.name})")
             continue
         if normales is None:
@@ -897,11 +1047,14 @@ def ejecutar(argv=None) -> int:
         tabla.to_csv(destino, index=False)
         cop.to_csv(parciales / f"replica_{r:02d}_copiado.csv", index=False)
         pd.DataFrame(filas_modelos(r, modelos)).to_csv(parciales / f"replica_{r:02d}_modelos.csv", index=False)
-        meta.write_text(json.dumps({"firma": firma, "segundos_ajuste": t_ajuste,
+        meta.write_text(json.dumps({"firma": firma, "codigo_h2_sha256": codigo_h2, "segundos_ajuste": t_ajuste,
                                     "segundos_total": time.time() - t0}), encoding="utf-8")
-        kp = modelos["kpca"]["principal"]
-        print(f"replica {r}: ajuste {t_ajuste:.0f} s, total {time.time() - t0:.0f} s; KPCA c = {kp.width_:.2f}, "
-              f"{kp.n_components_} componentes; autoencoder {modelos['ae']['epocas']} epocas")
+        kp = modelos["kpca"]["principal"] if modelos["kpca"] is not None else None
+        ae = modelos["ae"]
+        print(f"replica {r}: ajuste {t_ajuste:.0f} s, total {time.time() - t0:.0f} s; "
+              + (f"KPCA c = {kp.width_:.2f}, {kp.n_components_} componentes; " if kp is not None else "KPCA FALLO; ")
+              + (f"autoencoder {ae['epocas']} epocas" if ae is not None else "autoencoder FALLO")
+              + (f" [desviaciones: {', '.join(m for m, _ in modelos['fallos'])}]" if modelos["fallos"] else ""))
 
     runs = pd.concat([pd.read_csv(parciales / f"replica_{r:02d}.csv", float_precision="round_trip")
                       for r in range(1, prep["R"] + 1)], ignore_index=True)
@@ -916,7 +1069,12 @@ def ejecutar(argv=None) -> int:
              "csv_ids_sha256": provenance.file_sha256(Path(args.ids_csv) if args.ids_csv else IDS_CSV, text=True),
              "prueba": prep["ids"].tolist(), "grupos": grupos.tolist(),
              "normales": {str(r): b for r, b in reparto.items()}},
-        extra={"firma": firma, "rieth": prep["huellas"], "ensayo": bool(args.ensayo)},
+        extra={"firma": firma, "rieth": prep["huellas"], "ensayo": bool(args.ensayo),
+               "codigo_h2_sha256": codigo_h2,
+               "desviaciones": ([] if "fallo" not in mod else
+                                mod.loc[mod["fallo"].notna(), ["replica", "method", "fallo"]].to_dict("records")),
+               "tramo_copiado_no_medible": int((cop.get("copiado_error", pd.Series(dtype=str)).fillna("") != "")
+                                               .sum())},
     )
     for tabla, nombre in ((cop, SALIDA_COPIADO), (mod, SALIDA_MODELOS), (runs, SALIDA_RUNS)):
         tabla.to_csv(out / nombre, index=False)

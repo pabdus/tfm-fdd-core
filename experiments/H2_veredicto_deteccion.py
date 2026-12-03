@@ -23,7 +23,8 @@ tecleado, las tres cosas que se deciden con esas ejecuciones:
 2. El factor 1 (ablaciones.*): la FAR realizada en test_fault00 del brazo en
    muestra frente al limpio, con stats.compare_arms(..., replicate_col="replica",
    unit="replicate", family=()), margen contrastes.delta.far: cinco contrastes
-   (PCA y DPCA con T2 y SPE, y el KPCA con su SPE). Los brazos secundarios, la
+   (PCA y DPCA con T2 y SPE, y el KPCA con su SPE si esta en
+   hipotesis.metodos; si una adenda lo saca, cuatro). Los brazos secundarios, la
    regla T2 o SPE y la FDR y el exceso, exploratorios: cada uno su propia
    familia (sin Holm entre ellos), en la misma tabla con familia =
    "exploratoria".
@@ -35,7 +36,14 @@ tecleado, las tres cosas que se deciden con esas ejecuciones:
    de la mediana censurada del retardo de cada fallo
    (deteccion.mediana_retardo; 800 muestras si no se alcanza); y, por metodo,
    log10_inferencia_s de C1_coste_detectores.csv. El brazo de sensibilidad del
-   KPCA y los fallos 3, 9 y 15 van aparte, descriptivos.
+   KPCA, el T2 y la regla T2 o SPE de PCA y DPCA (solo en la figura) y los
+   fallos 3, 9 y 15 van aparte, descriptivos, con la FDR a FAR igualada de H1.
+4. Descriptivo, fuera de toda decision: la prueba de signo sobre las ventajas
+   de replica menos delta (sensibilidad a la simetria que supone el Wilcoxon)
+   y la dispersion entre replicas (media, desviacion, minimo y maximo de las
+   medias de replica, y la varianza entre replicas por ANOVA de un factor
+   aleatorio) de cada ventaja de la familia y los controles y del exceso de
+   cada metodo en cada fallo.
 
 Salidas, en --out (por defecto results/summary), cada una con su
 .provenance.json (que guarda la SHA-256 del CSV de H1):
@@ -57,6 +65,8 @@ Salidas, en --out (por defecto results/summary), cada una con su
   H2_descriptiva.csv            metrics.aggregate por detector, brazo y fallo
                                 (con la PR-AUC de deteccion.pr_auc_conjunto)
   H2_tramo_copiado.csv          copied_after_onset por fallo
+  H2_hipotesis_signo.csv        la prueba de signo, por comparacion de la familia
+  H2_dispersion_replicas.csv    la dispersion entre replicas
 
 Las comparaciones sin fila comparadora (las del KPCA y las del autoencoder
 frente a DPCA) salen en H2_hipotesis_publicada.csv como "sin fila
@@ -66,9 +76,14 @@ replica del compromiso con contrastes.delta.retardo_muestras como margen.
 El analisis que cuenta (sin --ensayo) se niega si la configuracion no es
 configs/baseline.yaml del repositorio, si sus reglas (las claves de
 CLAVES_REGLAS de H1, no el yaml entero: una adenda de otro bloque no lo
-impide) no son las mismas con que corrio H1, si tfmfdd no se importa del
-repositorio, o si el yaml, la tabla de ventajas, C1, tfmfdd, H1 o este script
-no estan confirmados en git.
+impide) no son las mismas con que corrio H1, si el codigo (tfmfdd, H1, P1 e
+I0) no es el mismo con que corrio H1 (codigo_sha256), si este script no es el
+que habia cuando empezo H1 (codigo_h2_sha256), si tfmfdd no se importa del
+repositorio, si el coste no es results/summary/C1_coste_detectores.csv con la
+misma SHA-256 que guardo H1, o si el yaml, la tabla de ventajas, C1, tfmfdd, H1
+o este script no estan confirmados en git. Si un candidato no lineal fallo en
+todas las replicas, sus contrastes salen "no contrastable" y cuentan en Holm
+con p = 1.
 
 Uso (PowerShell):
     python experiments/H2_veredicto_deteccion.py
@@ -110,7 +125,8 @@ AGREGADOS = {"media": "mean"}
 SALIDAS = ("H2_hipotesis.csv", "H2_hipotesis_veredicto.csv", "H2_hipotesis_publicada.csv",
            "H2_hipotesis_secundaria.csv", "H2_replicas.csv", "H2_factor1.csv", "H2_compromiso_deteccion.csv",
            "H2_compromiso_pasos.csv", "H2_compromiso_por_replica.csv", "H2_sensibilidad_min_fdr.csv",
-           "H2_sensibilidad_min_fdr_compromiso.csv", "H2_descriptiva.csv", "H2_tramo_copiado.csv")
+           "H2_sensibilidad_min_fdr_compromiso.csv", "H2_descriptiva.csv", "H2_tramo_copiado.csv",
+           "H2_hipotesis_signo.csv", "H2_dispersion_replicas.csv")
 SIN_COMPARADORA = "sin fila comparadora"
 
 
@@ -137,12 +153,19 @@ def _agregado(cfg) -> str:
 
 
 def ventaja_por_replica(limpio: pd.DataFrame, cfg, metodo: str, baseline: str, fallo: int) -> np.ndarray:
-    """paired_advantage dentro del grupo de cada replica y su agregado: R valores, en orden de replica."""
+    """paired_advantage dentro del grupo de cada replica y su agregado: R valores, en orden de replica.
+
+    Una replica en la que el metodo no se ejecuto (fallo al ajustarse: desviacion de H1) da NaN, que
+    los contrastes cuentan como unidad no valida.
+    """
     metrica = config.require(cfg, "hipotesis.metrica_ventaja")
     mayor = config.require(cfg, "hipotesis.mayor_es_mejor")
     agr = _agregado(cfg)
     valores = []
     for _, g in limpio[limpio["faultNumber"] == fallo].groupby("replica", sort=True):
+        if not {metodo, baseline} <= set(g["method"]):
+            valores.append(np.nan)
+            continue
         valores.append(stats.paired_advantage(g, metrica, metodo, baseline, higher_is_better=mayor,
                                               fault=fallo).agg(agr))
     return np.asarray(valores, dtype=float)
@@ -176,6 +199,107 @@ def familia_y_controles(limpio: pd.DataFrame, cfg, margen: float, baselines=None
                                     "detects_method": detecta(limpio, cfg, m, f, margen),
                                     "detects_baseline": detecta(limpio, cfg, b, f, margen)})
     return familia, ctrl
+
+
+def componente_varianza(valores, grupos) -> dict:
+    """La varianza entre replicas por el ANOVA de un factor aleatorio (momentos, desequilibrado).
+
+    sd_entre^2 = max(0, (CM_entre - CM_dentro) / n0), con n0 = (N - sum(n_r^2) / N) / (R - 1).
+    Descriptivo: dice cuanto del ruido de una media de replica viene de la replica (sus normales
+    de ajuste y su grupo) y cuanto de las simulaciones dentro de ella.
+    """
+    v = pd.DataFrame({"v": np.asarray(valores, dtype=float), "g": np.asarray(grupos)}).dropna()
+    n_r = v.groupby("g")["v"].size()
+    R, N = int(n_r.size), int(n_r.sum())
+    if R < 2 or N <= R:
+        return {"sd_entre_replicas": np.nan, "sd_dentro_replicas": np.nan, "fraccion_entre": np.nan}
+    medias = v.groupby("g")["v"].mean()
+    gran = float(v["v"].mean())
+    cm_entre = float((n_r * (medias - gran) ** 2).sum()) / (R - 1)
+    cm_dentro = float(((v["v"] - v["g"].map(medias)) ** 2).sum()) / (N - R)
+    n0 = (N - float((n_r ** 2).sum()) / N) / (R - 1)
+    s2 = max(0.0, (cm_entre - cm_dentro) / n0)
+    total = s2 + cm_dentro
+    return {"sd_entre_replicas": float(np.sqrt(s2)), "sd_dentro_replicas": float(np.sqrt(cm_dentro)),
+            "fraccion_entre": float(s2 / total) if total > 0 else np.nan}
+
+
+def _resumen_replicas(medias) -> dict:
+    m = np.asarray(medias, dtype=float)
+    m = m[~np.isnan(m)]
+    return {"n_replicas": int(m.size), "media": float(m.mean()) if m.size else np.nan,
+            "sd_medias_replica": float(m.std(ddof=1)) if m.size > 1 else np.nan,
+            "min": float(m.min()) if m.size else np.nan, "max": float(m.max()) if m.size else np.nan}
+
+
+def dispersion_replicas(limpio: pd.DataFrame, cfg) -> pd.DataFrame:
+    """Lo que varia de una replica a otra (descriptivo): la ventaja de cada comparacion de la familia
+    y de los controles, y el exceso sobre la FAR de cada metodo en cada fallo."""
+    metrica = config.require(cfg, "hipotesis.metrica_ventaja")
+    mayor = config.require(cfg, "hipotesis.mayor_es_mejor")
+    agr = _agregado(cfg)
+    baselines = [b["nombre"] for b in config.require(cfg, "hipotesis.baselines")]
+    fallos = list(config.require(cfg, "fallos_dificiles"))
+    controles = list(config.require(cfg, "hipotesis.fallos_control.fallos"))
+    filas = []
+    for papel, lista in (("familia", fallos), ("control", controles)):
+        for f in lista:
+            for m in stats.declared_methods(cfg):
+                for b in baselines:
+                    por_sim, grupos, medias = [], [], []
+                    for r, g in limpio[limpio["faultNumber"] == f].groupby("replica", sort=True):
+                        if not {m, b} <= set(g["method"]):
+                            medias.append(np.nan)
+                            continue
+                        v = stats.paired_advantage(g, metrica, m, b, higher_is_better=mayor, fault=f)
+                        por_sim.extend(v.to_numpy(float))
+                        grupos.extend([r] * len(v))
+                        medias.append(v.agg(agr))
+                    filas.append({"que": "ventaja", "papel": papel, "faultNumber": f, "method": m, "baseline": b,
+                                  "metric": metrica, **_resumen_replicas(medias),
+                                  **componente_varianza(por_sim, grupos)})
+    con_fallo = limpio[limpio["faultNumber"] > 0].dropna(subset=["exceso_far_gemela"])
+    for (m, f), g in con_fallo.groupby(["method", "faultNumber"], sort=True):
+        medias = g.groupby("replica", sort=True)["exceso_far_gemela"].agg(agr)
+        filas.append({"que": "exceso_far_gemela", "papel": "descriptivo", "faultNumber": int(f), "method": m,
+                      "baseline": None, "metric": "exceso_far_gemela", **_resumen_replicas(medias),
+                      **componente_varianza(g["exceso_far_gemela"], g["replica"])})
+    return pd.DataFrame(filas)
+
+
+def prueba_signo(limpio: pd.DataFrame, cfg) -> pd.DataFrame:
+    """La sensibilidad declarada a la simetria del Wilcoxon (fila del viernes): la prueba de signo
+    sobre las R ventajas de replica menos delta. p_signo_apoya (alternativa "less": la ventaja esta
+    por debajo de delta) y p_signo_relevante ("greater"), con Holm en la familia para la segunda,
+    como en el veredicto. Los ceros (ventaja igual a delta) no cuentan. Descriptivo: el veredicto es
+    el de H2_hipotesis_veredicto.csv."""
+    from scipy.stats import binomtest
+    alpha = config.require(cfg, "contrastes.alpha_contrastes")
+    delta = float(config.require(cfg, "contrastes.delta.fdr"))
+    familia, _ = familia_y_controles(limpio, cfg, config.require(cfg, "deteccion.suelo.margen"))
+    filas = []
+    for c in familia:
+        d = np.round(np.asarray(c["advantage"], dtype=float) - delta, 10)
+        d = d[~np.isnan(d) & (d != 0)]
+        k, n = int((d > 0).sum()), int(d.size)
+        apoya = binomtest(k, n, 0.5, alternative="less").pvalue if n else 1.0
+        relevante = binomtest(k, n, 0.5, alternative="greater").pvalue if n else 1.0
+        filas.append({"fault": c["fault"], "method": c["method"], "baseline": c["baseline"], "n": n,
+                      "por_encima_de_delta": k, "p_signo_apoya": float(apoya),
+                      "p_signo_relevante": float(relevante),
+                      "detects_method": c["detects_method"]["detects_above_far"],
+                      "detects_baseline": c["detects_baseline"]["detects_above_far"]})
+    t = pd.DataFrame(filas)
+    holm = stats.holm_correction(t["p_signo_relevante"].tolist(), alpha=alpha)
+    t["p_signo_relevante_holm"] = holm["p_adjusted"]
+    t["relevante_tras_holm"] = holm["significant"]
+    t["por_debajo_de_delta"] = t["p_signo_apoya"] <= alpha
+    t["familia_m"] = len(t)
+    t["todas_por_debajo_de_delta"] = bool(t["por_debajo_de_delta"].all())
+    t["alguna_relevante"] = bool(t["relevante_tras_holm"].any())
+    t["nota"] = ("prueba de signo, descriptiva: sin el suelo, los controles ni la condicion publicada; "
+                 "el veredicto es el de H2_hipotesis_veredicto.csv")
+    return t
 
 
 def publicadas(limpio: pd.DataFrame, cfg) -> list[dict]:
@@ -261,7 +385,7 @@ def hipotesis(limpio: pd.DataFrame, cfg) -> dict:
 
 
 def tabla_replicas(limpio: pd.DataFrame, cfg) -> pd.DataFrame:
-    cols = ["fdr", "far_gemela", "exceso_far_gemela"]
+    cols = ["fdr", "far_gemela", "exceso_far_gemela", "fdr_far_igualada", "pr_auc"]
     con_fallo = limpio[limpio["faultNumber"] > 0]
     t = con_fallo.groupby(["method", "faultNumber", "replica"], sort=True)[cols].agg(_agregado(cfg))
     t["n_sims"] = con_fallo.groupby(["method", "faultNumber", "replica"], sort=True).size()
@@ -281,14 +405,25 @@ def factor1(runs: pd.DataFrame, cfg) -> pd.DataFrame:
     estadisticos = list(config.require(cfg, "ablaciones.brazos_factor1.estadisticos"))
     lineales = (config.require(cfg, "hipotesis.baselines")
                 + config.require(cfg, "hipotesis.baselines_secundarios.baselines"))
-    principales = [b["nombre"] for b in lineales if b["estadistico"] in estadisticos] + [METODO_KPCA]
+    principales = [b["nombre"] for b in lineales if b["estadistico"] in estadisticos]
+    if METODO_KPCA in stats.declared_methods(cfg):       # adenda del 2026-11-19: el KPCA, si esta en la hipotesis
+        principales.append(METODO_KPCA)
     exploratorios = [b["nombre"] for b in lineales if b["estadistico"] not in estadisticos]
     normales = runs[(runs["faultNumber"] == 0) & runs["method"].isin(principales + exploratorios)]
     comun = dict(arm_col="arm", clean=LIMPIO, run_col="simulationRun", replicate_col="replica",
                  unit="replicate", alpha=alpha)
     principal = normales[normales["method"].isin(principales) & normales["arm"].isin([LIMPIO, EN_MUESTRA])]
-    if set(principal["method"]) != set(principales):
-        raise NoSeAnaliza(f"faltan detectores del factor 1 en el CSV de H1: {sorted(set(principales) - set(principal['method']))}")
+    ausentes = sorted(set(principales) - set(principal["method"]))
+    lineales_presentes = [m for m in principales if m != METODO_KPCA]
+    if set(ausentes) & set(lineales_presentes):
+        raise NoSeAnaliza(f"faltan detectores lineales del factor 1 en el CSV de H1: {ausentes}")
+    if ausentes:
+        # Un candidato que fallo en todas las replicas (desviacion de H1) sigue en la familia declarada:
+        # sus filas con FAR NaN salen "no contrastable" y cuentan en Holm con p = 1 (m sigue siendo el
+        # declarado).
+        plantilla = principal[principal["method"] == lineales_presentes[0]]
+        principal = pd.concat([principal] + [plantilla.assign(method=m, far=np.nan) for m in ausentes],
+                              ignore_index=True)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", stats.LowPowerWarning)
         t1 = stats.compare_arms(principal, "far", margin=margen_far, family=(), by=("method",), **comun)
@@ -452,11 +587,15 @@ def metricas_compromiso(limpio: pd.DataFrame, cfg, metodos, coste: pd.DataFrame 
         exceso = (con.dropna(subset=["exceso_far_gemela"]).groupby(["replica", "faultNumber"])["exceso_far_gemela"]
                   .mean().groupby("replica").mean().reindex(replicas))
         retardo = retardo_por_replica(d, cfg, fallos).reindex(replicas)
+        igualada = (con.dropna(subset=["fdr_far_igualada"]).groupby(["replica", "faultNumber"])["fdr_far_igualada"]
+                    .mean().groupby("replica").mean().reindex(replicas)) if "fdr_far_igualada" in con else \
+            pd.Series(np.nan, index=replicas)
         c = np.nan
         if coste is not None and "method" in coste and (coste["method"] == m).any():
             c = float(coste.loc[coste["method"] == m, "log10_inferencia_s"].iloc[0])
         salida[m] = {"far": far.to_numpy(float), "exceso_far_gemela": exceso.to_numpy(float),
-                     "retardo": retardo.to_numpy(float), "log10_inferencia_s": c}
+                     "retardo": retardo.to_numpy(float), "log10_inferencia_s": c,
+                     "fdr_far_igualada": igualada.to_numpy(float)}
     return salida
 
 
@@ -467,6 +606,8 @@ def compromiso(limpio: pd.DataFrame, cfg, coste) -> tuple[pd.DataFrame, pd.DataF
     out = criterio_compromiso(cfg, "deteccion", por_unidad)
     filas = []
     descriptivos = {METODO_KPCA_SENS: "sensibilidad del KPCA, fuera del criterio"}
+    for b in config.require(cfg, "hipotesis.baselines_secundarios.baselines"):   # solo en la figura (yaml)
+        descriptivos[b["nombre"]] = f"{b['estadistico']} de {'DPCA' if b['lags'] else 'PCA'}, solo en la figura"
     extra = metricas_compromiso(limpio, cfg, [m for m in descriptivos if m in set(limpio["method"])], coste)
     dificiles = list(config.require(cfg, "fallos_dificiles"))
     en_dificiles = metricas_compromiso(limpio, cfg, candidatos + list(extra), coste, fallos=dificiles)
@@ -478,6 +619,7 @@ def compromiso(limpio: pd.DataFrame, cfg, coste) -> tuple[pd.DataFrame, pd.DataF
                       "exceso_17_media": float(np.nanmean(v["exceso_far_gemela"])) if v else np.nan,
                       "retardo_17_media": float(np.nanmean(v["retardo"])) if v else np.nan,
                       "log10_inferencia_s": v["log10_inferencia_s"] if v else np.nan,
+                      "fdr_far_igualada_17_media": float(np.nanmean(v["fdr_far_igualada"])) if v else np.nan,
                       "exceso_3_9_15_media": float(np.nanmean(en_dificiles[m]["exceso_far_gemela"]))
                       if m in en_dificiles else np.nan,
                       "retardo_3_9_15_media": float(np.nanmean(en_dificiles[m]["retardo"]))
@@ -506,6 +648,7 @@ def compromiso(limpio: pd.DataFrame, cfg, coste) -> tuple[pd.DataFrame, pd.DataF
         for i, r in enumerate(replicas):
             por_replica.append({"method": m, "replica": r, "far": v["far"][i],
                                 "exceso_far_gemela": v["exceso_far_gemela"][i], "retardo": v["retardo"][i],
+                                "fdr_far_igualada": v["fdr_far_igualada"][i],
                                 "exceso_3_9_15": en_dificiles[m]["exceso_far_gemela"][i],
                                 "retardo_3_9_15": en_dificiles[m]["retardo"][i],
                                 "papel": "criterio" if m in familia else descriptivos[m]})
@@ -558,18 +701,21 @@ def analizar(runs: pd.DataFrame, cfg, coste) -> dict:
     comp, pasos, comp_rep = compromiso(limpio, cfg, coste)
     sens_fallo, sens_comp = sensibilidad_min_fdr(limpio, cfg, coste)
     desc = metrics.aggregate(runs, by=["method", "arm", "faultNumber"])
-    prev = runs.groupby(["method", "arm", "faultNumber"])["pr_auc_prevalence"].mean().rename("pr_auc_prevalence")
-    desc = desc.merge(prev.reset_index(), on=["method", "arm", "faultNumber"], how="left")
+    extra = runs.groupby(["method", "arm", "faultNumber"])[["pr_auc_prevalence", "fdr_far_igualada"]].mean()
+    desc = desc.merge(extra.reset_index(), on=["method", "arm", "faultNumber"], how="left")
     cop = runs[(runs["faultNumber"] > 0)].drop_duplicates(["faultNumber", "simulationRun"])
     tramo = cop.groupby("faultNumber")["copied_after_onset"].agg(
-        n="size", mediana="median", maximo="max", fraccion_mayor_que_0=lambda s: float((s > 0).mean())).reset_index()
+        n="size", n_no_medible=lambda s: int(s.isna().sum()), mediana="median", maximo="max",
+        fraccion_mayor_que_0=lambda s: float((s.dropna() > 0).mean()) if s.notna().any() else np.nan).reset_index()
     return {"H2_hipotesis.csv": h["tabla"], "H2_hipotesis_veredicto.csv": h["veredictos"],
             "H2_hipotesis_publicada.csv": h["publicada"], "H2_hipotesis_secundaria.csv": h["secundaria"],
             "H2_replicas.csv": tabla_replicas(limpio, cfg), "H2_factor1.csv": factor1(runs, cfg),
             "H2_compromiso_deteccion.csv": comp, "H2_compromiso_pasos.csv": pasos,
             "H2_compromiso_por_replica.csv": comp_rep, "H2_sensibilidad_min_fdr.csv": sens_fallo,
             "H2_sensibilidad_min_fdr_compromiso.csv": sens_comp,
-            "H2_descriptiva.csv": desc, "H2_tramo_copiado.csv": tramo}
+            "H2_descriptiva.csv": desc, "H2_tramo_copiado.csv": tramo,
+            "H2_hipotesis_signo.csv": prueba_signo(limpio, cfg),
+            "H2_dispersion_replicas.csv": dispersion_replicas(limpio, cfg)}
 
 
 def comprobar_configuracion(cfg: dict, info_cfg: dict, prov: dict, ruta_coste: Path) -> None:
@@ -586,17 +732,29 @@ def comprobar_configuracion(cfg: dict, info_cfg: dict, prov: dict, ruta_coste: P
     if prov.get("config", {}).get("reglas_sha256") != H1.huella_reglas(cfg):
         raise NoSeAnaliza("las reglas del yaml no son las mismas con que corrio H1 (reglas_sha256 distinto): "
                           "el analisis no cambia despues de ver las ejecuciones")
+    if prov.get("config", {}).get("codigo_sha256") != H1.huella_codigo():
+        raise NoSeAnaliza("el codigo (tfmfdd, H1, P1 o I0) no es el mismo con que corrio H1 (codigo_sha256 "
+                          "distinto): el analisis se congela con la ejecucion")
+    if (prov.get("extra") or {}).get("codigo_h2_sha256") != H1.huella_h2():
+        raise NoSeAnaliza("H2 no es el mismo que habia cuando empezo H1 (codigo_h2_sha256 distinto): el analisis "
+                          "se congela antes de mirar ninguna replica")
+    if ruta_coste.resolve() != COSTE_DEFECTO.resolve():
+        raise NoSeAnaliza(f"el coste tiene que ser {COSTE_DEFECTO} (el confirmado antes de H1), no {ruta_coste}")
+    if not ruta_coste.is_file():
+        raise NoSeAnaliza(f"no esta {ruta_coste}: el coste (C1) entra en compromiso.deteccion y tiene que estar "
+                          "confirmado antes de H1")
+    if provenance.file_sha256(ruta_coste, text=True) != prov.get("config", {}).get("c1_sha256"):
+        raise NoSeAnaliza(f"{ruta_coste} no es el C1 que habia cuando corrio H1 (c1_sha256 distinto)")
     rutas = [YAML_PROTOCOLO, RAIZ / config.require(cfg, "hipotesis.tabla_ventajas_publicadas"), RAIZ / "tfmfdd",
-             Path(__file__).resolve(), Path(__file__).resolve().parent / "H1_deteccion_confirmatoria.py"]
-    if ruta_coste.is_file():
-        rutas += [ruta_coste, provenance.provenance_path(ruta_coste)]
+             Path(__file__).resolve(), Path(__file__).resolve().parent / "H1_deteccion_confirmatoria.py",
+             ruta_coste, provenance.provenance_path(ruta_coste)]
     try:
         estado = provenance.committed_status(rutas)
     except provenance.GitCheckError as exc:
         raise NoSeAnaliza(f"no se puede comprobar en git el analisis: {exc}") from None
     if estado["problems"]:
-        raise NoSeAnaliza("el yaml, la tabla de ventajas publicadas, tfmfdd y H2 tienen que estar confirmados "
-                          "en git:\n  - " + "\n  - ".join(estado["problems"]))
+        raise NoSeAnaliza("el yaml, la tabla de ventajas publicadas, tfmfdd, H1, H2 y C1 tienen que estar "
+                          "confirmados en git:\n  - " + "\n  - ".join(estado["problems"]))
 
 
 def ejecutar(argv=None) -> int:
@@ -624,13 +782,14 @@ def ejecutar(argv=None) -> int:
         runs = pd.read_csv(ruta, float_precision="round_trip")
         coste = pd.read_csv(ruta_coste) if ruta_coste.is_file() else None
         if coste is None:
-            print(f"AVISO: no esta {ruta_coste}: sin coste, los cuatro candidatos salen como desviacion del "
+            print(f"AVISO [ensayo]: no esta {ruta_coste}: sin coste, los candidatos salen como desviacion del "
                   "criterio de compromiso (compromiso.deteccion).", file=sys.stderr)
         tablas = analizar(runs, cfg, coste)
     except (NoSeAnaliza, KeyError, OSError) as exc:
         print(f"H2 no analiza: {exc}", file=sys.stderr)
         return 2
     contexto = provenance.run_context(__file__)
+    h1_extra = prov.get("extra") or {}
     entradas = {"h1_runs": {"path": str(ruta), "sha256": prov["csv_sha256"]}}
     if coste is not None:
         entradas["c1_coste"] = {"path": str(ruta_coste), "sha256": provenance.file_sha256(ruta_coste, text=True)}
@@ -639,17 +798,28 @@ def ejecutar(argv=None) -> int:
         tabla.to_csv(out / nombre, index=False)
         provenance.write_provenance(out / nombre, config=cfg, config_files=[info_cfg], script=__file__,
                                     **contexto, extra={"entradas": entradas, "ensayo": ensayo,
-                                                       "h1_config": prov.get("config")})
+                                                       "h1_config": prov.get("config"),
+                                                       "h1_desviaciones": h1_extra.get("desviaciones", []),
+                                                       "h1_tramo_copiado_no_medible":
+                                                           h1_extra.get("tramo_copiado_no_medible", 0)})
     v = tablas["H2_hipotesis_veredicto.csv"]
     principal = v[v["principal"]].iloc[0]
     print(f"Hipotesis (margen del suelo {principal['margen_suelo']}): {principal['verdict'].upper()}")
     print(principal["explanation"])
     print("Con los margenes de sensibilidad: " + "; ".join(
         f"{r.margen_suelo}: {r.verdict}" for r in v[~v["principal"]].itertuples()))
+    sg = tablas["H2_hipotesis_signo.csv"]
+    print(f"Prueba de signo (sensibilidad, descriptiva): {int(sg['por_debajo_de_delta'].sum())} de {len(sg)} "
+          f"comparaciones por debajo de delta; {int(sg['relevante_tras_holm'].sum())} relevantes tras Holm")
     comp = tablas["H2_compromiso_deteccion.csv"]
     print(f"Compromiso de deteccion: {comp['resultado'].iloc[0]}; elegidos: "
           f"{', '.join(comp.loc[comp['elegido'], 'method']) or 'ninguno'}; desviaciones: "
           f"{', '.join(comp.loc[comp['desviacion'], 'method']) or 'ninguna'}")
+    if h1_extra.get("desviaciones"):
+        print("Desviaciones de H1 (candidato fuera de una replica): " + "; ".join(
+            f"replica {d['replica']}, {d['method']}" for d in h1_extra["desviaciones"]))
+    if h1_extra.get("tramo_copiado_no_medible"):
+        print(f"Tramo copiado no medible en {h1_extra['tramo_copiado_no_medible']} simulaciones (H2_tramo_copiado.csv)")
     f1 = tablas["H2_factor1.csv"]
     print("Factor 1 (FAR, en muestra frente a limpio): " + "; ".join(
         f"{r.method}: {r.outcome}" for r in f1[f1["familia"] == "principal"].itertuples()))

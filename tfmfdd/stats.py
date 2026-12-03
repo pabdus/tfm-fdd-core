@@ -706,8 +706,8 @@ def _check_unit(replicate_col, unit, run_col: str, columnas) -> str | None:
             "replicas, condicionado a las simulaciones de prueba usadas) o "
             "unit='simulation' (la media de las replicas en cada simulacion de prueba; "
             "generaliza a otras simulaciones, condicionado a las replicas). Es una "
-            "decision del registro (ablaciones.unidad_replica en configs/baseline.yaml); "
-            "la memoria dice que la unidad de analisis es la simulacion (parrafo 367)."
+            "decision del registro (ablaciones.unidad_replica en configs/baseline.yaml; "
+            "desde la fila del 2026-11-03, la replica)."
         )
     if unit not in _UNIDADES:
         raise ValueError(f"unit debe ser una de {_UNIDADES}, no {unit!r}")
@@ -932,8 +932,8 @@ def compare_methods(results: pd.DataFrame, metric: str = "fdr",
       de tipo I frente a ella sube muy por encima de alpha; revision del 12/10,
       I4).
     - unit="simulation": la media de las R replicas dentro de cada simulacion
-      de prueba, y el Wilcoxon sobre las N medias. Es la unidad de analisis de
-      la memoria ("La unidad de analisis sera la simulacion", parrafo 367).
+      de prueba, y el Wilcoxon sobre las N medias. Era la unidad de la memoria
+      hasta la fila del 2026-11-03, que fijo la replica en la familia de Rieth.
       Generaliza a otras simulaciones de prueba, pero condicionado a las R
       replicas de ajuste: si el efecto cambia de una replica a otra, las N
       medias comparten ese termino, con el mismo problema en espejo.
@@ -2080,9 +2080,9 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
         if es_conf[i]:
             out = tabla.at[i, "outcome"]
             if out == OUTCOME_UNTESTABLE:
-                notas[i] = f"menos de {MIN_PAIRS} simulaciones: no apoya; en Holm con p = 1"
+                notas[i] = f"menos de {MIN_PAIRS} unidades validas: no apoya; en Holm con p = 1"
             elif out == OUTCOME_SUPPORTS and suelo[i]:
-                notas[i] = "en el suelo: ninguno detecta por encima de su FAR; no cuenta como apoyo"
+                notas[i] = "en el suelo: no se establece que ninguno detecte por encima de su FAR; no cuenta como apoyo"
             elif out == OUTCOME_RELEVANT:
                 notas[i] = "ventaja relevante tras Holm sobre la familia: refuta"
         else:
@@ -2156,10 +2156,10 @@ def hypothesis_verdict(comparisons, delta: float, alpha: float = 0.05,
                 out = tabla.at[i, "outcome"]
                 if out == OUTCOME_UNTESTABLE:
                     razones.append(f"- {_quien(i)}: no contrastable (menos de {MIN_PAIRS} "
-                                   "simulaciones con ventaja).")
+                                   "unidades con ventaja: replicas o simulaciones, segun el diseno).")
                 elif out == OUTCOME_SUPPORTS:
                     razones.append(f"- {_quien(i)}: apoya, pero esta en el suelo de "
-                                   "deteccion (ninguno de los dos detecta por encima de su FAR).")
+                                   "deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).")
                 else:
                     razones.append(
                         f"- {_quien(i)}: inconclusa (p de apoyo = "
