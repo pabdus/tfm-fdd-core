@@ -1,0 +1,5 @@
+Candidato,Familia,FAR,Exceso sobre la FAR (17 fallos),"Retardo (muestras, 17 fallos)",log10 inferencia (s),"FDR a FAR igualada (17 fallos, descriptiva)",Elegido,Desviación
+PCA (SPE),1,"0,0104","0,715","14,38","−4,11","0,725",No,No
+DPCA (SPE),1,"0,0110","0,748","16,96","−4,20","0,757",No,No
+KPCA (SPE),1,"0,0121","0,739","11,25","−2,29","0,747",Sí,No
+Conv-AE,3,"0,0170","0,955","12,96","−3,03","0,971",No,No

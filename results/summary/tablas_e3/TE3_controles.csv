@@ -1,0 +1,17 @@
+Fallo,Método,Baseline,Ventaja (HL),IC 90 %,Detecta el método,Detecta el baseline,Control superado,Ventaja (informativa)
+5,Conv-AE,PCA (SPE),"0,847","[0,840; 0,855]",Sí,Sí,Sí,ventaja relevante
+5,Conv-AE,DPCA (SPE),"0,882","[0,878; 0,889]",Sí,Sí,Sí,ventaja relevante
+5,KPCA (SPE),PCA (SPE),"0,132","[0,126; 0,139]",Sí,Sí,Sí,ventaja relevante
+5,KPCA (SPE),DPCA (SPE),"0,168","[0,161; 0,175]",Sí,Sí,Sí,ventaja relevante
+10,Conv-AE,PCA (SPE),"0,646","[0,630; 0,665]",Sí,Sí,Sí,ventaja relevante
+10,Conv-AE,DPCA (SPE),"0,640","[0,626; 0,657]",Sí,Sí,Sí,ventaja relevante
+10,KPCA (SPE),PCA (SPE),"0,154","[0,139; 0,173]",Sí,Sí,Sí,ventaja relevante
+10,KPCA (SPE),DPCA (SPE),"0,148","[0,124; 0,175]",Sí,Sí,Sí,ventaja relevante
+16,Conv-AE,PCA (SPE),"0,749","[0,731; 0,760]",Sí,Sí,Sí,ventaja relevante
+16,Conv-AE,DPCA (SPE),"0,682","[0,664; 0,698]",Sí,Sí,Sí,ventaja relevante
+16,KPCA (SPE),PCA (SPE),"0,036","[0,009; 0,057]",Sí,Sí,Sí,inconclusa
+16,KPCA (SPE),DPCA (SPE),"−0,034","[−0,063; −0,008]",Sí,Sí,Sí,apoya
+20,Conv-AE,PCA (SPE),"0,432","[0,424; 0,437]",Sí,Sí,Sí,ventaja relevante
+20,Conv-AE,DPCA (SPE),"0,388","[0,382; 0,393]",Sí,Sí,Sí,ventaja relevante
+20,KPCA (SPE),PCA (SPE),"−0,044","[−0,054; −0,035]",Sí,Sí,Sí,apoya
+20,KPCA (SPE),DPCA (SPE),"−0,087","[−0,101; −0,076]",Sí,Sí,Sí,apoya

@@ -1,0 +1,9 @@
+Método,Brazo frente a limpio,Familia (m),Diferencia de FAR (HL),IC 95 %,"p (relevante, Holm)","p (equivalente, Holm)",Resultado
+DPCA (SPE),En muestra,Principal (5),"0,0047","[0,0029; 0,0059]","1,000","0,649",inconcluso
+DPCA (T²),En muestra,Principal (5),"0,0015","[−0,0005; 0,0037]","1,000","0,011",equivalente a cero
+KPCA (SPE),En muestra,Principal (5),"0,0917","[0,0762; 0,0991]","0,002","1,000",efecto relevante
+PCA (SPE),En muestra,Principal (5),"0,0032","[0,0020; 0,0048]","1,000","0,059",inconcluso
+PCA (T²),En muestra,Principal (5),"0,0008","[−0,0010; 0,0024]","1,000","0,004",equivalente a cero
+Conv-AE,En muestra,Autoencoder (1),"0,1056","[0,0496; 0,1861]","< 0,001","1,000",efecto relevante
+Conv-AE,"Umbral de Lyu (p98,65)",Descriptiva (1),"0,1310","[0,0786; 0,2153]","< 0,001","1,000",efecto relevante
+Conv-AE,Reservada (14),Exploratoria (1),"−0,0009","[−0,0026; 0,0052]","1,000","0,034",equivalente a cero

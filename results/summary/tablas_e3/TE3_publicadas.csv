@@ -1,0 +1,4 @@
+Fallo,Comparación medida,Artículo,Comparación publicada,Métrica,Ventaja publicada,Ventaja medida (HL),IC 90 %,Resultado (informativo)
+3,Conv-AE frente a PCA (SPE),Diallo et al. (2025),AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional],exceso_far_gemela,"0,0008","0,0030","[0,0009; 0,0063]",igual o mayor que la publicada
+9,Conv-AE frente a PCA (SPE),Diallo et al. (2025),AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional],exceso_far_gemela,"0,0012","0,0046","[0,0023; 0,0087]",igual o mayor que la publicada
+15,Conv-AE frente a PCA (SPE),Diallo et al. (2025),AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional],exceso_far_gemela,"0,0024","0,0066","[0,0024; 0,0119]",igual o mayor que la publicada

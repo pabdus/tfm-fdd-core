@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Tablas de la E3: detección confirmatoria</title>
+<style>body{font-family:'Times New Roman',serif;font-size:11pt;margin:2em}table{border-collapse:collapse;margin:0.4em 0 0.3em}th,td{border:1px solid #444;padding:2px 6px;text-align:center}p.t{font-weight:bold;margin-top:2em}p.f{font-size:9pt;margin-top:0}</style></head><body>
+<h1>Tablas de la E3: detección confirmatoria</h1>
+<p>Generadas con experiments/T1_tablas_e3.py a partir de results/summary. H1: 672283218c2b81e0.</p>
+<p class="t">Comparaciones de la hipótesis (fallos 3, 9 y 15): ventaja en el exceso sobre la FAR de la normal emparejada</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Fallo</th>
+      <th>Método</th>
+      <th>Baseline</th>
+      <th>Ventaja (HL)</th>
+      <th>IC 90 %</th>
+      <th>p (no superioridad)</th>
+      <th>p (ventaja relevante, Holm)</th>
+      <th>Detecta el método</th>
+      <th>Detecta el baseline</th>
+      <th>Resultado</th>
+      <th>Cuenta para apoyar</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,0030</td>
+      <td>[0,0009; 0,0063]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,0023</td>
+      <td>[0,0005; 0,0059]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,0000</td>
+      <td>[−0,0005; 0,0006]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>−0,0003</td>
+      <td>[−0,0007; 0,0001]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,0046</td>
+      <td>[0,0023; 0,0087]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,0045</td>
+      <td>[0,0021; 0,0084]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,0002</td>
+      <td>[−0,0003; 0,0010]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>−0,0003</td>
+      <td>[−0,0008; 0,0005]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,0066</td>
+      <td>[0,0024; 0,0119]</td>
+      <td>0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,0057</td>
+      <td>[0,0022; 0,0114]</td>
+      <td>0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,0042</td>
+      <td>[0,0023; 0,0052]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>0,0037</td>
+      <td>[0,0024; 0,0047]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya (en el suelo)</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis.csv (familia de 12, margen del suelo registrado) (TE3_hipotesis.csv).</p>
+<p class="t">Veredicto de la hipótesis con el margen del suelo registrado y con los de sensibilidad</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Margen del suelo</th>
+      <th>Papel</th>
+      <th>Veredicto</th>
+      <th>Sin las simulaciones del ajuste de Lyu</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0,000</td>
+      <td>Sensibilidad (descriptiva)</td>
+      <td>apoya</td>
+      <td>apoya</td>
+    </tr>
+    <tr>
+      <td>0,005</td>
+      <td>Sensibilidad (descriptiva)</td>
+      <td>inconclusa</td>
+      <td>inconclusa</td>
+    </tr>
+    <tr>
+      <td>0,010</td>
+      <td>Registrado (principal)</td>
+      <td>inconclusa</td>
+      <td>inconclusa</td>
+    </tr>
+    <tr>
+      <td>0,020</td>
+      <td>Sensibilidad (descriptiva)</td>
+      <td>inconclusa</td>
+      <td>inconclusa</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis_veredicto.csv y H2_sensibilidad_lyu.csv (TE3_veredicto_margen.csv).</p>
+<p class="t">Fallos de control: detección de cada método y ventaja (informativa)</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Fallo</th>
+      <th>Método</th>
+      <th>Baseline</th>
+      <th>Ventaja (HL)</th>
+      <th>IC 90 %</th>
+      <th>Detecta el método</th>
+      <th>Detecta el baseline</th>
+      <th>Control superado</th>
+      <th>Ventaja (informativa)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>5</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,847</td>
+      <td>[0,840; 0,855]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,882</td>
+      <td>[0,878; 0,889]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,132</td>
+      <td>[0,126; 0,139]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>0,168</td>
+      <td>[0,161; 0,175]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,646</td>
+      <td>[0,630; 0,665]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,640</td>
+      <td>[0,626; 0,657]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,154</td>
+      <td>[0,139; 0,173]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>0,148</td>
+      <td>[0,124; 0,175]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,749</td>
+      <td>[0,731; 0,760]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,682</td>
+      <td>[0,664; 0,698]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>0,036</td>
+      <td>[0,009; 0,057]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>inconclusa</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>−0,034</td>
+      <td>[−0,063; −0,008]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>apoya</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>0,432</td>
+      <td>[0,424; 0,437]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>0,388</td>
+      <td>[0,382; 0,393]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>ventaja relevante</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>−0,044</td>
+      <td>[−0,054; −0,035]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>apoya</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>−0,087</td>
+      <td>[−0,101; −0,076]</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>Sí</td>
+      <td>apoya</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis.csv (controles, margen del suelo registrado) (TE3_controles.csv).</p>
+<p class="t">Prueba de signo sobre las ventajas de réplica (sensibilidad a la simetría, descriptiva)</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Fallo</th>
+      <th>Método</th>
+      <th>Baseline</th>
+      <th>Réplicas</th>
+      <th>Réplicas por encima de delta</th>
+      <th>p (relevante, Holm)</th>
+      <th>Por debajo de delta</th>
+      <th>Relevante tras Holm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>1</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>1</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>12</td>
+      <td>0</td>
+      <td>1,000</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis_signo.csv (TE3_signo.csv).</p>
+<p class="t">Hipótesis secundaria con el estadístico T² (fallos 3, 9 y 15)</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Estadístico</th>
+      <th>Fallo</th>
+      <th>Método</th>
+      <th>Baseline</th>
+      <th>Ventaja (HL)</th>
+      <th>IC 90 %</th>
+      <th>Detecta el método</th>
+      <th>Detecta el baseline</th>
+      <th>Resultado</th>
+      <th>Relevante tras Holm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>T²</td>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>PCA (T²)</td>
+      <td>0,0026</td>
+      <td>[0,0011; 0,0065]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T²)</td>
+      <td>0,0028</td>
+      <td>[0,0010; 0,0062]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T²)</td>
+      <td>0,0002</td>
+      <td>[−0,0002; 0,0004]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T²)</td>
+      <td>0,0000</td>
+      <td>[−0,0002; 0,0004]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>PCA (T²)</td>
+      <td>0,0052</td>
+      <td>[0,0027; 0,0083]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T²)</td>
+      <td>0,0050</td>
+      <td>[0,0024; 0,0083]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T²)</td>
+      <td>0,0004</td>
+      <td>[0,0000; 0,0008]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T²)</td>
+      <td>0,0003</td>
+      <td>[−0,0006; 0,0013]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>PCA (T²)</td>
+      <td>0,0048</td>
+      <td>[0,0017; 0,0103]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T²)</td>
+      <td>0,0047</td>
+      <td>[0,0013; 0,0105]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T²)</td>
+      <td>0,0028</td>
+      <td>[0,0016; 0,0037]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T²</td>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T²)</td>
+      <td>0,0026</td>
+      <td>[0,0014; 0,0031]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>PCA (T² o SPE)</td>
+      <td>0,0025</td>
+      <td>[0,0008; 0,0059]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>3</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>0,0025</td>
+      <td>[0,0005; 0,0059]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T² o SPE)</td>
+      <td>−0,0002</td>
+      <td>[−0,0005; 0,0002]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>3</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>−0,0003</td>
+      <td>[−0,0006; 0,0002]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>PCA (T² o SPE)</td>
+      <td>0,0048</td>
+      <td>[0,0025; 0,0083]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>9</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>0,0046</td>
+      <td>[0,0023; 0,0088]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T² o SPE)</td>
+      <td>0,0002</td>
+      <td>[−0,0003; 0,0007]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>9</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>0,0002</td>
+      <td>[−0,0005; 0,0012]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>PCA (T² o SPE)</td>
+      <td>0,0055</td>
+      <td>[0,0023; 0,0114]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>15</td>
+      <td>Conv-AE</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>0,0057</td>
+      <td>[0,0019; 0,0122]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>PCA (T² o SPE)</td>
+      <td>0,0033</td>
+      <td>[0,0020; 0,0042]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>T² o SPE</td>
+      <td>15</td>
+      <td>KPCA (SPE)</td>
+      <td>DPCA (T² o SPE)</td>
+      <td>0,0031</td>
+      <td>[0,0020; 0,0044]</td>
+      <td>No</td>
+      <td>No</td>
+      <td>apoya</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis_secundaria.csv (TE3_hipotesis_secundaria.csv).</p>
+<p class="t">Ventaja medida frente a la publicada (información, fuera del veredicto)</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Fallo</th>
+      <th>Comparación medida</th>
+      <th>Artículo</th>
+      <th>Comparación publicada</th>
+      <th>Métrica</th>
+      <th>Ventaja publicada</th>
+      <th>Ventaja medida (HL)</th>
+      <th>IC 90 %</th>
+      <th>Resultado (informativo)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>3</td>
+      <td>Conv-AE frente a PCA (SPE)</td>
+      <td>Diallo et al. (2025)</td>
+      <td>AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional]</td>
+      <td>exceso_far_gemela</td>
+      <td>0,0008</td>
+      <td>0,0030</td>
+      <td>[0,0009; 0,0063]</td>
+      <td>igual o mayor que la publicada</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Conv-AE frente a PCA (SPE)</td>
+      <td>Diallo et al. (2025)</td>
+      <td>AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional]</td>
+      <td>exceso_far_gemela</td>
+      <td>0,0012</td>
+      <td>0,0046</td>
+      <td>[0,0023; 0,0087]</td>
+      <td>igual o mayor que la publicada</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Conv-AE frente a PCA (SPE)</td>
+      <td>Diallo et al. (2025)</td>
+      <td>AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional]</td>
+      <td>exceso_far_gemela</td>
+      <td>0,0024</td>
+      <td>0,0066</td>
+      <td>[0,0024; 0,0119]</td>
+      <td>igual o mayor que la publicada</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_hipotesis_publicada.csv (TE3_publicadas.csv).</p>
+<p class="t">FDR media por fallo de cada detector con el umbral limpio (descriptiva); fila 0: FAR en las normales de prueba</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Fallo</th>
+      <th>Papel</th>
+      <th>PCA (SPE)</th>
+      <th>DPCA (SPE)</th>
+      <th>KPCA (SPE)</th>
+      <th>Conv-AE</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0</td>
+      <td>Normal (FAR)</td>
+      <td>0,010</td>
+      <td>0,011</td>
+      <td>0,012</td>
+      <td>0,017</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td></td>
+      <td>0,997</td>
+      <td>0,997</td>
+      <td>0,996</td>
+      <td>0,995</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td></td>
+      <td>0,982</td>
+      <td>0,979</td>
+      <td>0,986</td>
+      <td>0,984</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Hipótesis</td>
+      <td>0,011</td>
+      <td>0,012</td>
+      <td>0,012</td>
+      <td>0,021</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td></td>
+      <td>0,997</td>
+      <td>1,000</td>
+      <td>0,958</td>
+      <td>0,999</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Control</td>
+      <td>0,140</td>
+      <td>0,106</td>
+      <td>0,275</td>
+      <td>0,995</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td></td>
+      <td>1,000</td>
+      <td>1,000</td>
+      <td>1,000</td>
+      <td>1,000</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td></td>
+      <td>1,000</td>
+      <td>1,000</td>
+      <td>1,000</td>
+      <td>1,000</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td></td>
+      <td>0,920</td>
+      <td>0,923</td>
+      <td>0,973</td>
+      <td>0,975</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Hipótesis</td>
+      <td>0,011</td>
+      <td>0,012</td>
+      <td>0,013</td>
+      <td>0,023</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Control</td>
+      <td>0,264</td>
+      <td>0,270</td>
+      <td>0,422</td>
+      <td>0,917</td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td></td>
+      <td>0,578</td>
+      <td>0,911</td>
+      <td>0,648</td>
+      <td>0,989</td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td></td>
+      <td>0,944</td>
+      <td>0,945</td>
+      <td>0,985</td>
+      <td>0,987</td>
+    </tr>
+    <tr>
+      <td>13</td>
+      <td></td>
+      <td>0,936</td>
+      <td>0,928</td>
+      <td>0,943</td>
+      <td>0,946</td>
+    </tr>
+    <tr>
+      <td>14</td>
+      <td></td>
+      <td>0,964</td>
+      <td>0,999</td>
+      <td>0,999</td>
+      <td>0,998</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>Hipótesis</td>
+      <td>0,011</td>
+      <td>0,012</td>
+      <td>0,017</td>
+      <td>0,026</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>Control</td>
+      <td>0,191</td>
+      <td>0,256</td>
+      <td>0,223</td>
+      <td>0,941</td>
+    </tr>
+    <tr>
+      <td>17</td>
+      <td></td>
+      <td>0,910</td>
+      <td>0,942</td>
+      <td>0,872</td>
+      <td>0,957</td>
+    </tr>
+    <tr>
+      <td>18</td>
+      <td></td>
+      <td>0,939</td>
+      <td>0,941</td>
+      <td>0,937</td>
+      <td>0,940</td>
+    </tr>
+    <tr>
+      <td>19</td>
+      <td></td>
+      <td>0,062</td>
+      <td>0,162</td>
+      <td>0,091</td>
+      <td>0,963</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>Control</td>
+      <td>0,506</td>
+      <td>0,550</td>
+      <td>0,463</td>
+      <td>0,943</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_descriptiva.csv (brazo limpio) (TE3_fdr_por_fallo.csv).</p>
+<p class="t">Criterio de mejor compromiso de la detección: métricas de cada candidato</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Candidato</th>
+      <th>Familia</th>
+      <th>FAR</th>
+      <th>Exceso sobre la FAR (17 fallos)</th>
+      <th>Retardo (muestras, 17 fallos)</th>
+      <th>log10 inferencia (s)</th>
+      <th>FDR a FAR igualada (17 fallos, descriptiva)</th>
+      <th>Elegido</th>
+      <th>Desviación</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>PCA (SPE)</td>
+      <td>1</td>
+      <td>0,0104</td>
+      <td>0,715</td>
+      <td>14,38</td>
+      <td>−4,11</td>
+      <td>0,725</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>DPCA (SPE)</td>
+      <td>1</td>
+      <td>0,0110</td>
+      <td>0,748</td>
+      <td>16,96</td>
+      <td>−4,20</td>
+      <td>0,757</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>KPCA (SPE)</td>
+      <td>1</td>
+      <td>0,0121</td>
+      <td>0,739</td>
+      <td>11,25</td>
+      <td>−2,29</td>
+      <td>0,747</td>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>Conv-AE</td>
+      <td>3</td>
+      <td>0,0170</td>
+      <td>0,955</td>
+      <td>12,96</td>
+      <td>−3,03</td>
+      <td>0,971</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_compromiso_deteccion.csv (TE3_compromiso.csv).</p>
+<p class="t">Criterio de mejor compromiso de la detección: restricción y orden, paso a paso</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Paso</th>
+      <th>Criterio</th>
+      <th>Siguen</th>
+      <th>Salen</th>
+      <th>Par contrastado</th>
+      <th>p (sin ajustar)</th>
+      <th>Mejor del par</th>
+      <th>Elimina (Holm en el paso)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>FAR (restricción)</td>
+      <td>PCA (SPE), DPCA (SPE), KPCA (SPE), Conv-AE</td>
+      <td>Conv-AE</td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Exceso sobre la FAR</td>
+      <td>PCA (SPE), DPCA (SPE), KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>PCA (SPE) frente a DPCA (SPE)</td>
+      <td>&lt; 0,001</td>
+      <td>DPCA (SPE)</td>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Exceso sobre la FAR</td>
+      <td>PCA (SPE), DPCA (SPE), KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>PCA (SPE) frente a KPCA (SPE)</td>
+      <td>0,026</td>
+      <td>KPCA (SPE)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Exceso sobre la FAR</td>
+      <td>PCA (SPE), DPCA (SPE), KPCA (SPE)</td>
+      <td>PCA (SPE)</td>
+      <td>DPCA (SPE) frente a KPCA (SPE)</td>
+      <td>0,998</td>
+      <td>DPCA (SPE)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Retardo</td>
+      <td>DPCA (SPE), KPCA (SPE)</td>
+      <td>DPCA (SPE)</td>
+      <td>DPCA (SPE) frente a KPCA (SPE)</td>
+      <td>&lt; 0,001</td>
+      <td>KPCA (SPE)</td>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Tiempo de inferencia</td>
+      <td>KPCA (SPE)</td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_compromiso_pasos.csv (TE3_compromiso_pasos.csv).</p>
+<p class="t">Candidato elegido con el umbral mínimo de FDR registrado y con los de sensibilidad</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Umbral mínimo de FDR</th>
+      <th>Papel</th>
+      <th>Elegido</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0,05</td>
+      <td>Sensibilidad (descriptiva)</td>
+      <td>KPCA (SPE)</td>
+    </tr>
+    <tr>
+      <td>0,10</td>
+      <td>Registrado</td>
+      <td>KPCA (SPE)</td>
+    </tr>
+    <tr>
+      <td>0,15</td>
+      <td>Sensibilidad (descriptiva)</td>
+      <td>KPCA (SPE)</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_sensibilidad_min_fdr_compromiso.csv (TE3_compromiso_min_fdr.csv).</p>
+<p class="t">Factor 1: diferencia de FAR entre el brazo de cada fila y el limpio</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Método</th>
+      <th>Brazo frente a limpio</th>
+      <th>Familia (m)</th>
+      <th>Diferencia de FAR (HL)</th>
+      <th>IC 95 %</th>
+      <th>p (relevante, Holm)</th>
+      <th>p (equivalente, Holm)</th>
+      <th>Resultado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>DPCA (SPE)</td>
+      <td>En muestra</td>
+      <td>Principal (5)</td>
+      <td>0,0047</td>
+      <td>[0,0029; 0,0059]</td>
+      <td>1,000</td>
+      <td>0,649</td>
+      <td>inconcluso</td>
+    </tr>
+    <tr>
+      <td>DPCA (T²)</td>
+      <td>En muestra</td>
+      <td>Principal (5)</td>
+      <td>0,0015</td>
+      <td>[−0,0005; 0,0037]</td>
+      <td>1,000</td>
+      <td>0,011</td>
+      <td>equivalente a cero</td>
+    </tr>
+    <tr>
+      <td>KPCA (SPE)</td>
+      <td>En muestra</td>
+      <td>Principal (5)</td>
+      <td>0,0917</td>
+      <td>[0,0762; 0,0991]</td>
+      <td>0,002</td>
+      <td>1,000</td>
+      <td>efecto relevante</td>
+    </tr>
+    <tr>
+      <td>PCA (SPE)</td>
+      <td>En muestra</td>
+      <td>Principal (5)</td>
+      <td>0,0032</td>
+      <td>[0,0020; 0,0048]</td>
+      <td>1,000</td>
+      <td>0,059</td>
+      <td>inconcluso</td>
+    </tr>
+    <tr>
+      <td>PCA (T²)</td>
+      <td>En muestra</td>
+      <td>Principal (5)</td>
+      <td>0,0008</td>
+      <td>[−0,0010; 0,0024]</td>
+      <td>1,000</td>
+      <td>0,004</td>
+      <td>equivalente a cero</td>
+    </tr>
+    <tr>
+      <td>Conv-AE</td>
+      <td>En muestra</td>
+      <td>Autoencoder (1)</td>
+      <td>0,1056</td>
+      <td>[0,0496; 0,1861]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>efecto relevante</td>
+    </tr>
+    <tr>
+      <td>Conv-AE</td>
+      <td>Umbral de Lyu (p98,65)</td>
+      <td>Descriptiva (1)</td>
+      <td>0,1310</td>
+      <td>[0,0786; 0,2153]</td>
+      <td>&lt; 0,001</td>
+      <td>1,000</td>
+      <td>efecto relevante</td>
+    </tr>
+    <tr>
+      <td>Conv-AE</td>
+      <td>Reservada (14)</td>
+      <td>Exploratoria (1)</td>
+      <td>−0,0009</td>
+      <td>[−0,0026; 0,0052]</td>
+      <td>1,000</td>
+      <td>0,034</td>
+      <td>equivalente a cero</td>
+    </tr>
+  </tbody>
+</table>
+<p class="f">Fuente: elaboración propia. Generada con experiments/T1_tablas_e3.py a partir de H2_factor1.csv (FAR, todas las réplicas) (TE3_factor1.csv).</p>
+</body></html>

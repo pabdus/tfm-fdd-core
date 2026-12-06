@@ -1,0 +1,13 @@
+Fallo,Método,Baseline,Réplicas,Réplicas por encima de delta,"p (relevante, Holm)",Por debajo de delta,Relevante tras Holm
+3,Conv-AE,PCA (SPE),12,0,"1,000",Sí,No
+3,Conv-AE,DPCA (SPE),12,0,"1,000",Sí,No
+3,KPCA (SPE),PCA (SPE),12,0,"1,000",Sí,No
+3,KPCA (SPE),DPCA (SPE),12,0,"1,000",Sí,No
+9,Conv-AE,PCA (SPE),12,0,"1,000",Sí,No
+9,Conv-AE,DPCA (SPE),12,0,"1,000",Sí,No
+9,KPCA (SPE),PCA (SPE),12,0,"1,000",Sí,No
+9,KPCA (SPE),DPCA (SPE),12,0,"1,000",Sí,No
+15,Conv-AE,PCA (SPE),12,1,"1,000",Sí,No
+15,Conv-AE,DPCA (SPE),12,1,"1,000",Sí,No
+15,KPCA (SPE),PCA (SPE),12,0,"1,000",Sí,No
+15,KPCA (SPE),DPCA (SPE),12,0,"1,000",Sí,No

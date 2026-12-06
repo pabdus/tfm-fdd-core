@@ -1,0 +1,101 @@
+{
+  "csv": "TE3_compromiso_min_fdr.csv",
+  "csv_sha256": "10acb17f55b98cc13a271378a63f864e62e48882b381a1c886930c264ece9735",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-06T15:25:10+00:00",
+  "created_local": "2026-12-06T10:25:10-05:00",
+  "script": "T1_tablas_e3.py",
+  "argv": [],
+  "config": {
+    "titulo": "Candidato elegido con el umbral mínimo de FDR registrado y con los de sensibilidad",
+    "fuente": "H2_sensibilidad_min_fdr_compromiso.csv"
+  },
+  "config_files": [
+    {
+      "path": "configs/baseline.yaml",
+      "source": "cwd",
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
+    }
+  ],
+  "ids": {},
+  "inputs": [],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "d0413d1340a6e7667f76b0cd63a8e3b05360a751",
+    "tags": [],
+    "dirty": false,
+    "untracked": 0,
+    "status": []
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "25.0.1",
+    "matplotlib_version": "3.11.2"
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "ram_total_bytes": 16788725760,
+    "python_version": "3.12.0",
+    "python_implementation": "CPython",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
+    "torch_version": "2.14.0+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.7.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.34.106.0"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 16,
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.dev"
+      }
+    ],
+    "blas_threads": "openblas=16;openmp=16;openblas=16",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": 0.015625
+  },
+  "extra": {
+    "entradas": {
+      "h2": {
+        "H2_hipotesis.csv": "69794b5eacc16d7f21bca7f9c92c357145e290666cccbd6e40c1ea2bf19b7e1b",
+        "H2_hipotesis_veredicto.csv": "a5642e21aec71f72fad776827837c18a5e458f55a0fe45af8ee65ec8f4b66ee6",
+        "H2_hipotesis_signo.csv": "41fc97aa4f1949974f67f7881141e465e98915a951c8c767de2d028dafb01f17",
+        "H2_hipotesis_secundaria.csv": "baa6dabbe624578903c39ed4e1515c9b9f70ff7a0f9fac545f5fc0bd6818c127",
+        "H2_hipotesis_publicada.csv": "47a62a33147ab13926fef8b475cea68a9249721d01c8a6955deae6691f8f2fd6",
+        "H2_sensibilidad_lyu.csv": "ff06b724207d7e8df04e36afbd3f7680e263ee958cba92ba0dd888b80cc8c0d7",
+        "H2_descriptiva.csv": "95c173584d02941c1ee39aa4d05f80528a6ef8056574fc35b748a48abeaf73d2",
+        "H2_compromiso_deteccion.csv": "9400d34627fc47f4477c284e08c937504c196c68cd63513efb118b8aaa5b9337",
+        "H2_compromiso_pasos.csv": "b934ca31d0c2c6ace704e262c0597d1c14a83df1a513f2ddc5336244065145c2",
+        "H2_sensibilidad_min_fdr_compromiso.csv": "03f40e2b4cd7577e061ee0989be0456a755eabe9beb3660886127c1a671dbc5b",
+        "H2_factor1.csv": "acf9925572d4b554d15479a8e1166fcd261adcc322964dfdf007b90f60184375"
+      },
+      "h1_runs_sha256": "672283218c2b81e07a8a0440ded2517a4f1d3f91d922a87c63950bac33311469"
+    }
+  }
+}

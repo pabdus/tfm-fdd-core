@@ -1,0 +1,7 @@
+Paso,Criterio,Siguen,Salen,Par contrastado,p (sin ajustar),Mejor del par,Elimina (Holm en el paso)
+1,FAR (restricción),"PCA (SPE), DPCA (SPE), KPCA (SPE), Conv-AE",Conv-AE,,,,
+2,Exceso sobre la FAR,"PCA (SPE), DPCA (SPE), KPCA (SPE)",PCA (SPE),PCA (SPE) frente a DPCA (SPE),"< 0,001",DPCA (SPE),Sí
+2,Exceso sobre la FAR,"PCA (SPE), DPCA (SPE), KPCA (SPE)",PCA (SPE),PCA (SPE) frente a KPCA (SPE),"0,026",KPCA (SPE),No
+2,Exceso sobre la FAR,"PCA (SPE), DPCA (SPE), KPCA (SPE)",PCA (SPE),DPCA (SPE) frente a KPCA (SPE),"0,998",DPCA (SPE),No
+3,Retardo,"DPCA (SPE), KPCA (SPE)",DPCA (SPE),DPCA (SPE) frente a KPCA (SPE),"< 0,001",KPCA (SPE),Sí
+4,Tiempo de inferencia,KPCA (SPE),,,,,
