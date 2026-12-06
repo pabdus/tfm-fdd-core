@@ -1,0 +1,1475 @@
+{
+  "csv": "H2_sensibilidad_min_fdr.csv",
+  "csv_sha256": "06524614755d1a46c071c7b91e7e525c151a79a894a33628ad6387abeae11f39",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-06T08:37:43+00:00",
+  "created_local": "2026-12-06T03:37:43-05:00",
+  "script": "H2_veredicto_deteccion.py",
+  "argv": [],
+  "config": {
+    "protocolo": {
+      "alpha": 0.99,
+      "alpha_sensibilidad": 0.95,
+      "k_alarmas": 3,
+      "sample_minutes": 3.0,
+      "semilla": 42,
+      "min_fdr": 0.1,
+      "retardo_convencion": "appearance",
+      "min_fdr_sensibilidad": [
+        0.05,
+        0.15
+      ]
+    },
+    "contrastes": {
+      "alpha_contrastes": 0.05,
+      "delta": {
+        "fdr": 0.02,
+        "far": 0.005,
+        "retardo_muestras": 3,
+        "macro_f1": null
+      },
+      "lateralidad": "dos_unilaterales",
+      "no_contrastables": "cuentan_con_p_1"
+    },
+    "hipotesis": {
+      "metrica_ventaja": "exceso_far_gemela",
+      "mayor_es_mejor": true,
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "ablaciones.unidad_replica.grupos_prueba",
+        "agregado": "media"
+      },
+      "metodos": [
+        "ae",
+        "kpca"
+      ],
+      "baselines": [
+        {
+          "nombre": "pca",
+          "estadistico": "spe",
+          "lags": 0
+        },
+        {
+          "nombre": "dpca",
+          "estadistico": "spe",
+          "lags": 2
+        }
+      ],
+      "baselines_secundarios": {
+        "baselines": [
+          {
+            "nombre": "pca_t2",
+            "estadistico": "t2",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2",
+            "estadistico": "t2",
+            "lags": 2
+          },
+          {
+            "nombre": "pca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 2
+          }
+        ],
+        "holm": "por_estadistico"
+      },
+      "fallos_control": {
+        "fallos": [
+          5,
+          10,
+          16,
+          20
+        ],
+        "regla": {
+          "tabla": "configs/referencias/yin2012_tablas_transcripcion.csv",
+          "tabla_yin": 4,
+          "metodos": [
+            "PCA",
+            "DPCA"
+          ],
+          "fdr_min": 20.0,
+          "fdr_max": 80.0,
+          "excluidos": [
+            21
+          ]
+        },
+        "si_falla": "sin_apoyo"
+      },
+      "tabla_ventajas_publicadas": "configs/referencias/ventajas_publicadas.csv"
+    },
+    "deteccion": {
+      "ventana_far_normal": [
+        160,
+        null
+      ],
+      "falsas_alarmas_por_hora": "episodios",
+      "mediana_retardo": "censurada",
+      "suelo": {
+        "margen": 0.01,
+        "margen_sensibilidad": [
+          0.0,
+          0.005,
+          0.02
+        ],
+        "far_emparejada": "gemela_normal",
+        "alpha": 0.05,
+        "correccion": "ninguna",
+        "min_simulaciones": 5
+      },
+      "pr_auc_conjunto": "por_simulacion_con_gemela",
+      "persistencia_retardo": [
+        "fdr_h1",
+        "fdr_h2",
+        "persistence_gap"
+      ],
+      "racha_azar_normales": {
+        "tasas": [
+          0.01,
+          0.05,
+          0.1,
+          0.15
+        ],
+        "metodos": [
+          "pca",
+          "dpca",
+          "kpca",
+          "ae"
+        ]
+      }
+    },
+    "diagnostico": {
+      "incluir_normal": false,
+      "etiqueta_prefallo": null
+    },
+    "particion": {
+      "fraccion_ajuste": 0.6,
+      "fraccion_validacion": 0.2,
+      "fraccion_prueba": 0.2,
+      "calibracion_limites": 0.3,
+      "rieth": {
+        "normales_ajuste": 14,
+        "normales_parada": 4,
+        "normales_calibracion": 20,
+        "replicas_ajuste": 12,
+        "reparto": "subsample_disjunto_y_split_runs"
+      }
+    },
+    "datos": {
+      "fuente": "classic",
+      "runs_desarrollo": 20,
+      "runs_finales": 100,
+      "fault_onset_test": 160,
+      "regla_n": {
+        "piloto": "experiments/P1_piloto_varianza.py",
+        "sigma_ref": "max_sigma_upper_95",
+        "peldanos": [
+          {
+            "n": 100,
+            "si_sigma_ref_menor_o_igual": 0.05
+          },
+          {
+            "n": 200,
+            "si_sigma_ref_menor_o_igual": 0.07
+          },
+          {
+            "n": 400
+          }
+        ],
+        "tope": "ids_libres"
+      },
+      "ids_confirmatorios": {
+        "no_mirado_segun": "test",
+        "seleccion": "ids_mas_altos",
+        "normales_de": "unseen_train_fault00"
+      },
+      "tramo_copiado": "inicio_nominal_medido"
+    },
+    "pca": {
+      "variance": 0.85,
+      "spe_method": "box",
+      "lags": 0,
+      "t2_method": "f",
+      "quantile_method": "linear",
+      "calibration": "holdout"
+    },
+    "limites_protocolo": {
+      "t2_method": "empirical",
+      "spe_method": "empirical",
+      "quantile_method": "linear",
+      "nivel_por_estadistico": "sidak",
+      "orden_escalado_dpca": "escalar_y_retardar"
+    },
+    "kpca": {
+      "nucleo": "rbf",
+      "ancho": "mediana_d2",
+      "ancho_sensibilidad": 520.0,
+      "estadistico": "spe",
+      "componentes": "pca.variance",
+      "submuestreo": "ninguno",
+      "limite": "limites_protocolo"
+    },
+    "autoencoder": {
+      "arquitectura": "conv_lyu",
+      "conv_lyu": {
+        "ventana": 40,
+        "filtros": 64,
+        "nucleo": 3,
+        "filtros_latentes": 128,
+        "lr": 0.00853432554832179,
+        "lote": 128,
+        "epocas_max": 100,
+        "paciencia": 10,
+        "mejora_min": 0.0,
+        "paso_ventanas_entrenamiento": 1
+      },
+      "denso_c00": {
+        "capas": [
+          32,
+          16
+        ],
+        "lr": 0.001,
+        "lote": 64,
+        "epocas_max": 200,
+        "paciencia": 15,
+        "mejora_min": 0.001
+      },
+      "simulaciones_lyu": "configs/referencias/lyu_simulaciones_3294bc4.csv"
+    },
+    "ablaciones": {
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "subsample_runs_disjunto"
+      },
+      "familia_holm": "por_factor",
+      "regla_equivalencia": "effect_test",
+      "metrica_principal": {
+        "factor1": "far",
+        "factor2": null,
+        "factor3": null,
+        "factor4": null
+      },
+      "estimanda_factor3": null,
+      "brazo_sucio_factor2": null,
+      "brazos_factor1": {
+        "limpio": "limites_protocolo",
+        "sucio_principal": "en_muestra_mismo_estimador",
+        "secundarios": [
+          "t2_f",
+          "t2_beta",
+          "spe_jackson",
+          "reservada_14"
+        ],
+        "estadisticos": [
+          "t2",
+          "spe"
+        ]
+      },
+      "brazos_factor1_kpca": {
+        "estadisticos": [
+          "spe"
+        ],
+        "secundarios": [
+          "reservada_14"
+        ]
+      },
+      "brazos_factor1_ae": {
+        "secundarios": [
+          "reservada_14"
+        ],
+        "descriptivos": [
+          "lyu_p98_65"
+        ]
+      }
+    },
+    "compromiso": {
+      "deteccion": {
+        "candidatos": [
+          {
+            "nombre": "pca",
+            "familia": 1
+          },
+          {
+            "nombre": "dpca",
+            "familia": 1
+          },
+          {
+            "nombre": "kpca",
+            "familia": 1
+          },
+          {
+            "nombre": "ae",
+            "familia": 3
+          }
+        ],
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [
+          {
+            "metrica": "far",
+            "operador": "<=",
+            "valor": 0.015
+          }
+        ],
+        "orden": [
+          {
+            "metrica": "exceso_far_gemela",
+            "direccion": "max",
+            "empate": "contrastes.delta.fdr"
+          },
+          {
+            "metrica": "retardo",
+            "direccion": "min",
+            "empate": "contrastes.delta.retardo_muestras"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      },
+      "diagnostico": {
+        "candidatos": null,
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [],
+        "orden": [
+          {
+            "metrica": "macro_f1_rest",
+            "direccion": "max",
+            "empate": "contrastes.delta.macro_f1"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      }
+    },
+    "coste": {
+      "maquina_referencia": "ASUS TUF F15, Intel Core i7-13620H, 16 GB, Windows 11, CPU",
+      "hilos_blas": 1,
+      "hilos_torch": 1,
+      "ajuste_incluye": "ajuste_y_calibracion",
+      "batch_size": 1,
+      "n_repeats_fit": 3,
+      "n_warmup_fit": 1,
+      "n_repeats_infer": 5,
+      "n_warmup_infer": 10,
+      "memoria_reportada": "ajuste_e_inferencia"
+    },
+    "robustez": {
+      "niveles_deteccion": null,
+      "niveles_diagnostico": null,
+      "tipo_ruido": null,
+      "variables": null,
+      "sigma_s_de": null,
+      "n_repeticiones": null,
+      "numeros_comunes": null,
+      "metrica_deteccion": null,
+      "metrica_diagnostico": null,
+      "limite": null,
+      "confianza": null
+    },
+    "sensibilidad_ancho_kpca": {
+      "multiplos_mediana": [
+        0.25,
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "anchos_fijos": [
+        520.0
+      ],
+      "fdr": "ninguna"
+    },
+    "fallos_dificiles": [
+      3,
+      9,
+      15
+    ]
+  },
+  "config_files": [
+    {
+      "path": "configs/baseline.yaml",
+      "source": "cwd",
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
+    }
+  ],
+  "ids": {},
+  "inputs": [],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "d86e40954178b707d177dd613555c9cfbe8f6a51",
+    "tags": [
+      "v0.5.1"
+    ],
+    "dirty": false,
+    "untracked": 0,
+    "status": []
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "25.0.1",
+    "matplotlib_version": "3.11.2"
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "ram_total_bytes": 16788725760,
+    "python_version": "3.12.0",
+    "python_implementation": "CPython",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
+    "torch_version": "2.14.0+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.7.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.34.106.0"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 16,
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.dev"
+      }
+    ],
+    "blas_threads": "openblas=16;openmp=16;openblas=16",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": null
+  },
+  "extra": {
+    "entradas": {
+      "h1_runs": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\H1\\H1_deteccion_runs.csv",
+        "sha256": "672283218c2b81e07a8a0440ded2517a4f1d3f91d922a87c63950bac33311469"
+      },
+      "simulaciones_lyu": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\configs\\referencias\\lyu_simulaciones_3294bc4.csv",
+        "sha256": "a6b3d6414eb4b1079e25630d426586aa2f560ab094257ff93043a8ed5bea27a5"
+      },
+      "c1_coste": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\summary\\C1_coste_detectores.csv",
+        "sha256": "b46e7dd726d96d07dc44c1f859ef9d00caa83ef6616b815350c4e374544b857f"
+      }
+    },
+    "ensayo": false,
+    "h1_config": {
+      "ensayo": false,
+      "n": 100,
+      "R": 12,
+      "por_replica": 8,
+      "sobran": [
+        408,
+        436,
+        465,
+        477
+      ],
+      "fallos": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "limites": {
+        "fuente": "limites_protocolo",
+        "t2_method": "empirical",
+        "spe_method": "empirical",
+        "quantile_method": "linear",
+        "nivel_por_estadistico": "sidak",
+        "orden_escalado_dpca": "escalar_y_retardar"
+      },
+      "detectores_lineales": [
+        {
+          "nombre": "pca",
+          "estadistico": "spe",
+          "lags": 0,
+          "papel": "hipotesis"
+        },
+        {
+          "nombre": "dpca",
+          "estadistico": "spe",
+          "lags": 2,
+          "papel": "hipotesis"
+        },
+        {
+          "nombre": "pca_t2",
+          "estadistico": "t2",
+          "lags": 0,
+          "papel": "secundario"
+        },
+        {
+          "nombre": "dpca_t2",
+          "estadistico": "t2",
+          "lags": 2,
+          "papel": "secundario"
+        },
+        {
+          "nombre": "pca_t2_o_spe",
+          "estadistico": "t2_o_spe",
+          "lags": 0,
+          "papel": "secundario"
+        },
+        {
+          "nombre": "dpca_t2_o_spe",
+          "estadistico": "t2_o_spe",
+          "lags": 2,
+          "papel": "secundario"
+        }
+      ],
+      "brazos": {
+        "t2": [
+          "limpio",
+          "en_muestra",
+          "t2_f",
+          "t2_beta",
+          "reservada_14"
+        ],
+        "spe": [
+          "limpio",
+          "en_muestra",
+          "spe_jackson",
+          "reservada_14"
+        ],
+        "t2_o_spe": [
+          "limpio",
+          "en_muestra",
+          "reservada_14"
+        ],
+        "kpca": [
+          "limpio",
+          "en_muestra",
+          "reservada_14"
+        ],
+        "ae": [
+          "limpio",
+          "en_muestra",
+          "reservada_14",
+          "lyu_p98_65"
+        ]
+      },
+      "hp_ae": {
+        "arquitectura": "conv_lyu",
+        "ventana": 40,
+        "filtros": 64,
+        "nucleo": 3,
+        "filtros_latentes": 128,
+        "lr": 0.00853432554832179,
+        "lote": 128,
+        "epocas_max": 100,
+        "paciencia": 10,
+        "mejora_min": 0.0,
+        "paso_ventanas_entrenamiento": 1
+      },
+      "torch_threads": 4,
+      "torch_version": "2.14.0+cpu",
+      "regla_n": {
+        "n": 100,
+        "n_peldano": 100,
+        "peldano": 0,
+        "sigma_ref": 0.006943849620603267,
+        "celda_max": "kpca frente a dpca, fallo 15",
+        "tope": 400,
+        "recortada_por_tope": false
+      },
+      "deteccion": {
+        "k": 3,
+        "sample_minutes": 3.0,
+        "min_fdr": 0.1,
+        "delay_convention": "appearance"
+      },
+      "alpha": 0.99,
+      "variance": 0.85,
+      "kpca": {
+        "nucleo": "rbf",
+        "ancho": "mediana_d2",
+        "ancho_sensibilidad": 520.0,
+        "estadistico": "spe",
+        "componentes": "pca.variance",
+        "submuestreo": "ninguno",
+        "limite": "limites_protocolo"
+      },
+      "ventana_far_normal": [
+        160,
+        null
+      ],
+      "semilla": 42,
+      "grupos": [
+        [
+          418,
+          421,
+          427,
+          433,
+          442,
+          450,
+          456,
+          459
+        ],
+        [
+          402,
+          424,
+          425,
+          452,
+          471,
+          481,
+          492,
+          499
+        ],
+        [
+          404,
+          428,
+          437,
+          451,
+          461,
+          480,
+          494,
+          497
+        ],
+        [
+          400,
+          407,
+          426,
+          438,
+          457,
+          476,
+          478,
+          479
+        ],
+        [
+          410,
+          417,
+          429,
+          439,
+          445,
+          446,
+          470,
+          486
+        ],
+        [
+          401,
+          405,
+          440,
+          468,
+          484,
+          489,
+          491,
+          495
+        ],
+        [
+          403,
+          420,
+          443,
+          463,
+          473,
+          483,
+          487,
+          493
+        ],
+        [
+          415,
+          423,
+          432,
+          448,
+          455,
+          469,
+          475,
+          496
+        ],
+        [
+          409,
+          416,
+          431,
+          444,
+          460,
+          462,
+          472,
+          482
+        ],
+        [
+          430,
+          434,
+          454,
+          458,
+          467,
+          474,
+          488,
+          498
+        ],
+        [
+          406,
+          411,
+          419,
+          422,
+          441,
+          449,
+          485,
+          490
+        ],
+        [
+          412,
+          413,
+          414,
+          435,
+          447,
+          453,
+          464,
+          466
+        ]
+      ],
+      "normales": {
+        "1": {
+          "tr": [
+            163,
+            170,
+            198,
+            323,
+            324,
+            335,
+            383,
+            426,
+            439,
+            498
+          ],
+          "es": [
+            168,
+            368,
+            381,
+            448
+          ],
+          "cal": [
+            114,
+            123,
+            141,
+            149,
+            152,
+            174,
+            177,
+            224,
+            241,
+            260,
+            268,
+            276,
+            296,
+            307,
+            339,
+            397,
+            398,
+            416,
+            455,
+            461
+          ],
+          "ajuste": [
+            163,
+            168,
+            170,
+            198,
+            323,
+            324,
+            335,
+            368,
+            381,
+            383,
+            426,
+            439,
+            448,
+            498
+          ]
+        },
+        "2": {
+          "tr": [
+            144,
+            171,
+            245,
+            314,
+            325,
+            330,
+            373,
+            457,
+            470,
+            495
+          ],
+          "es": [
+            146,
+            350,
+            351,
+            474
+          ],
+          "cal": [
+            63,
+            68,
+            135,
+            136,
+            142,
+            231,
+            243,
+            263,
+            271,
+            283,
+            290,
+            292,
+            293,
+            302,
+            346,
+            384,
+            430,
+            447,
+            487,
+            489
+          ],
+          "ajuste": [
+            144,
+            146,
+            171,
+            245,
+            314,
+            325,
+            330,
+            350,
+            351,
+            373,
+            457,
+            470,
+            474,
+            495
+          ]
+        },
+        "3": {
+          "tr": [
+            187,
+            192,
+            237,
+            344,
+            345,
+            347,
+            402,
+            421,
+            435,
+            479
+          ],
+          "es": [
+            191,
+            376,
+            391,
+            437
+          ],
+          "cal": [
+            78,
+            108,
+            137,
+            155,
+            173,
+            206,
+            222,
+            238,
+            256,
+            270,
+            275,
+            288,
+            326,
+            337,
+            356,
+            403,
+            404,
+            418,
+            456,
+            466
+          ],
+          "ajuste": [
+            187,
+            191,
+            192,
+            237,
+            344,
+            345,
+            347,
+            376,
+            391,
+            402,
+            421,
+            435,
+            437,
+            479
+          ]
+        },
+        "4": {
+          "tr": [
+            164,
+            215,
+            229,
+            349,
+            363,
+            400,
+            422,
+            454,
+            467,
+            493
+          ],
+          "es": [
+            209,
+            415,
+            420,
+            471
+          ],
+          "cal": [
+            69,
+            97,
+            138,
+            147,
+            159,
+            218,
+            223,
+            235,
+            258,
+            317,
+            318,
+            322,
+            331,
+            348,
+            410,
+            429,
+            438,
+            443,
+            477,
+            482
+          ],
+          "ajuste": [
+            164,
+            209,
+            215,
+            229,
+            349,
+            363,
+            400,
+            415,
+            420,
+            422,
+            454,
+            467,
+            471,
+            493
+          ]
+        },
+        "5": {
+          "tr": [
+            129,
+            175,
+            199,
+            294,
+            303,
+            309,
+            342,
+            424,
+            428,
+            497
+          ],
+          "es": [
+            158,
+            338,
+            341,
+            462
+          ],
+          "cal": [
+            84,
+            109,
+            116,
+            118,
+            119,
+            180,
+            189,
+            210,
+            225,
+            234,
+            239,
+            266,
+            277,
+            284,
+            333,
+            355,
+            372,
+            399,
+            476,
+            491
+          ],
+          "ajuste": [
+            129,
+            158,
+            175,
+            199,
+            294,
+            303,
+            309,
+            338,
+            341,
+            342,
+            424,
+            428,
+            462,
+            497
+          ]
+        },
+        "6": {
+          "tr": [
+            182,
+            217,
+            240,
+            305,
+            320,
+            336,
+            386,
+            445,
+            464,
+            496
+          ],
+          "es": [
+            195,
+            360,
+            377,
+            475
+          ],
+          "cal": [
+            131,
+            145,
+            153,
+            161,
+            166,
+            226,
+            236,
+            247,
+            257,
+            264,
+            272,
+            285,
+            289,
+            295,
+            352,
+            390,
+            413,
+            444,
+            480,
+            483
+          ],
+          "ajuste": [
+            182,
+            195,
+            217,
+            240,
+            305,
+            320,
+            336,
+            360,
+            377,
+            386,
+            445,
+            464,
+            475,
+            496
+          ]
+        },
+        "7": {
+          "tr": [
+            186,
+            249,
+            273,
+            354,
+            361,
+            365,
+            434,
+            459,
+            460,
+            492
+          ],
+          "es": [
+            211,
+            394,
+            396,
+            469
+          ],
+          "cal": [
+            76,
+            128,
+            151,
+            179,
+            183,
+            254,
+            261,
+            278,
+            306,
+            311,
+            321,
+            334,
+            340,
+            353,
+            375,
+            446,
+            452,
+            453,
+            481,
+            490
+          ],
+          "ajuste": [
+            186,
+            211,
+            249,
+            273,
+            354,
+            361,
+            365,
+            394,
+            396,
+            434,
+            459,
+            460,
+            469,
+            492
+          ]
+        },
+        "8": {
+          "tr": [
+            139,
+            157,
+            203,
+            308,
+            327,
+            328,
+            374,
+            431,
+            433,
+            499
+          ],
+          "es": [
+            150,
+            357,
+            362,
+            441
+          ],
+          "cal": [
+            71,
+            80,
+            83,
+            96,
+            99,
+            184,
+            185,
+            242,
+            244,
+            251,
+            253,
+            265,
+            297,
+            299,
+            343,
+            380,
+            387,
+            411,
+            442,
+            473
+          ],
+          "ajuste": [
+            139,
+            150,
+            157,
+            203,
+            308,
+            327,
+            328,
+            357,
+            362,
+            374,
+            431,
+            433,
+            441,
+            499
+          ]
+        },
+        "9": {
+          "tr": [
+            130,
+            169,
+            197,
+            301,
+            310,
+            312,
+            385,
+            436,
+            449,
+            494
+          ],
+          "es": [
+            143,
+            358,
+            370,
+            451
+          ],
+          "cal": [
+            73,
+            85,
+            101,
+            117,
+            121,
+            172,
+            176,
+            205,
+            212,
+            219,
+            221,
+            246,
+            280,
+            281,
+            319,
+            407,
+            414,
+            427,
+            465,
+            468
+          ],
+          "ajuste": [
+            130,
+            143,
+            169,
+            197,
+            301,
+            310,
+            312,
+            358,
+            370,
+            385,
+            436,
+            449,
+            451,
+            494
+          ]
+        },
+        "10": {
+          "tr": [
+            178,
+            190,
+            207,
+            279,
+            291,
+            298,
+            369,
+            432,
+            440,
+            486
+          ],
+          "es": [
+            181,
+            316,
+            366,
+            463
+          ],
+          "cal": [
+            81,
+            156,
+            160,
+            162,
+            165,
+            194,
+            202,
+            208,
+            214,
+            216,
+            233,
+            248,
+            262,
+            269,
+            313,
+            393,
+            419,
+            423,
+            478,
+            485
+          ],
+          "ajuste": [
+            178,
+            181,
+            190,
+            207,
+            279,
+            291,
+            298,
+            316,
+            366,
+            369,
+            432,
+            440,
+            463,
+            486
+          ]
+        },
+        "11": {
+          "tr": [
+            133,
+            148,
+            196,
+            300,
+            304,
+            315,
+            382,
+            405,
+            408,
+            472
+          ],
+          "es": [
+            134,
+            364,
+            371,
+            409
+          ],
+          "cal": [
+            65,
+            90,
+            93,
+            105,
+            120,
+            154,
+            167,
+            200,
+            213,
+            220,
+            228,
+            252,
+            259,
+            282,
+            359,
+            388,
+            389,
+            401,
+            417,
+            450
+          ],
+          "ajuste": [
+            133,
+            134,
+            148,
+            196,
+            300,
+            304,
+            315,
+            364,
+            371,
+            382,
+            405,
+            408,
+            409,
+            472
+          ]
+        },
+        "12": {
+          "tr": [
+            126,
+            132,
+            193,
+            274,
+            286,
+            287,
+            378,
+            406,
+            412,
+            488
+          ],
+          "es": [
+            127,
+            332,
+            367,
+            425
+          ],
+          "cal": [
+            74,
+            87,
+            92,
+            102,
+            125,
+            140,
+            188,
+            201,
+            204,
+            227,
+            230,
+            232,
+            255,
+            267,
+            329,
+            379,
+            392,
+            395,
+            458,
+            484
+          ],
+          "ajuste": [
+            126,
+            127,
+            132,
+            193,
+            274,
+            286,
+            287,
+            332,
+            367,
+            378,
+            406,
+            412,
+            425,
+            488
+          ]
+        }
+      },
+      "config_sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab",
+      "reglas_sha256": "23dca3242f7d1090f889c4afa18284ccb91754374feb168ea180fbbdd97c1e32",
+      "codigo_sha256": "e96f2ed7462ed39502195fe7c35fd4463be5ecd8ac34c9e3a2957e5751296870",
+      "c1_sha256": "b46e7dd726d96d07dc44c1f859ef9d00caa83ef6616b815350c4e374544b857f",
+      "lyu_sha256": "a6b3d6414eb4b1079e25630d426586aa2f560ab094257ff93043a8ed5bea27a5",
+      "commit": "d86e40954178b707d177dd613555c9cfbe8f6a51"
+    },
+    "h1_desviaciones": [],
+    "h1_tramo_copiado_no_medible": 0
+  }
+}
