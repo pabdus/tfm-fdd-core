@@ -33,8 +33,12 @@ Que hace, todo desde configs/baseline.yaml y sin ningun valor tecleado:
      14 de ajuste (entrenar + parar) y limite con las 20 de calibracion.
    - El KPCA del bloque kpca (KPCAMonitor.from_config) y su brazo de
      sensibilidad (kpca.ancho_sensibilidad), con las mismas normales.
-   - El autoencoder del P1 (HP_AE del P1, el del C00 mientras el OE3 no fije
-     otros): entrena con las 10, para con las 4 y su umbral sale de las 20.
+   - El autoencoder del OE3 (autoencoder.arquitectura: el convolucional de Lyu
+     et al., 2026, o el denso del C00; P1.hp_autoencoder): entrena con las 10,
+     para con las 4 y su umbral sale de las 20. Sus brazos del factor 1
+     (ablaciones.brazos_factor1_ae), sobre el mismo modelo: en_muestra (familia
+     propia), reservada_14 (exploratorio) y lyu_p98_65 (el umbral de Lyu,
+     descriptivo), evaluados en los 20 fallos como los demas.
    - Los brazos del factor 1 (ablaciones.brazos_factor1 y
      brazos_factor1_kpca): el limpio es el de arriba; el sucio principal, el
      mismo estimador calibrado con las normales del ajuste
@@ -93,13 +97,18 @@ Negativas (codigo 2, sin abrir ningun Parquet):
   - el CSV de ids no coincide con lo que calcula I0_ids_rieth.py;
   - el yaml, docs/decisiones.md, el CSV de ids, los CSV del P1 (el del KPCA
     si esta en hipotesis.metodos) y el de C1 (en results/summary, con su
-    .provenance.json), tfmfdd y los scripts H1, H2, P1 e I0 no estan
-    confirmados en git tal cual (provenance.committed_status, el
+    .provenance.json), la tabla de Lyu (configs/referencias/
+    lyu_simulaciones_3294bc4.csv, de I1), tfmfdd y los scripts H1, H2, P1, I0
+    e I1 no estan confirmados en git tal cual (provenance.committed_status, el
     de V1), o HEAD no tiene etiqueta. Como los CSV del P1 y la fila de n se
     confirman despues de la etiqueta del prerregistro, la secuencia es:
     etiqueta del prerregistro, P1, commit del P1 y de la fila de n, otra
     etiqueta, H1;
   - falta un CSV del P1, es provisional o --n no es la n de la regla;
+  - el P1 del autoencoder (su hp_ae) o el C1 (su ae_arquitectura) no se
+    hicieron con el autoencoder del yaml (autoencoder.*): cambiar
+    autoencoder.arquitectura obliga a repetir el P1 del autoencoder, el D1 y
+    el C1;
   - los bytes de algun Parquet no son los del manifiesto SHA256SUMS.txt, o el
     manifiesto no es el que uso el P1 (su SHA-256 en la procedencia del P1);
   - ya hay un H1_deteccion_runs.csv en --out (la primera ejecucion
@@ -177,6 +186,8 @@ PAPEL_SECUNDARIO = "secundario"        # hipotesis.baselines_secundarios
 PAPEL_SENSIBILIDAD = "sensibilidad"    # kpca.ancho_sensibilidad, descriptivo
 PAPEL_CANDIDATO = "candidato"          # el KPCA si no esta en hipotesis.metodos: solo compromiso.deteccion
 C1_CSV = RAIZ / "results" / "summary" / "C1_coste_detectores.csv"
+BRAZOS_AE_CONOCIDOS = ("reservada_14", "lyu_p98_65")
+RUTA_LYU = RAIZ / "configs" / "referencias" / "lyu_simulaciones_3294bc4.csv"
 
 
 class NoSeEjecuta(RuntimeError):
@@ -384,7 +395,12 @@ def brazos(cfg: dict) -> dict:
         por_estadistico[s] = [BRAZO_LIMPIO, BRAZO_EN_MUESTRA] + [a for a in b1["secundarios"] if s in SECUNDARIOS[a]]
     por_estadistico["t2_o_spe"] = [BRAZO_LIMPIO] + [a for a in BRAZOS_T2_O_SPE
                                                     if a == BRAZO_EN_MUESTRA or a in b1["secundarios"]]
-    return {**por_estadistico, METODO_KPCA: brazos_kpca}
+    bae = config.require(cfg, "ablaciones.brazos_factor1_ae")
+    extra_ae = list(bae.get("secundarios") or []) + list(bae.get("descriptivos") or [])
+    if set(extra_ae) - set(BRAZOS_AE_CONOCIDOS):
+        raise NoSeEjecuta(f"brazos del autoencoder que este script no sabe ejecutar: "
+                          f"{sorted(set(extra_ae) - set(BRAZOS_AE_CONOCIDOS))}")
+    return {**por_estadistico, METODO_KPCA: brazos_kpca, METODO_AE: [BRAZO_LIMPIO, BRAZO_EN_MUESTRA] + extra_ae}
 
 
 def n_reservada(nombre: str) -> int:
@@ -533,9 +549,9 @@ def detectores_de_la_replica(dets: list[dict], lineales: dict, kp: dict | None, 
         salida.append((METODO_KPCA_SENS, BRAZO_LIMPIO, PAPEL_SENSIBILIDAD, "spe", "kpca_sens",
                        (lambda st, l=ls: (st[1], l))))
     if ae is not None:
-        u = float(ae["umbral"])
-        salida.append((METODO_AE, BRAZO_LIMPIO, PAPEL_HIPOTESIS, "error_reconstruccion", "ae",
-                       (lambda st, u=u: (st, u))))
+        for brazo, u in ae.get("limites_brazos", {BRAZO_LIMPIO: float(ae["umbral"])}).items():
+            salida.append((METODO_AE, brazo, PAPEL_HIPOTESIS, "error_reconstruccion", "ae",
+                           (lambda st, u=float(u): (st, u))))
     return salida
 
 
@@ -550,7 +566,7 @@ def estadisticos(modelos: dict, X, runs, samples, P1) -> dict:
         st["kpca_sens"] = modelos["kpca_sens"].score(X)
     if modelos["ae"] is not None:
         ae = modelos["ae"]
-        st["ae"] = P1.error_reconstruccion(ae["red"], ae["escalador"].transform(X))
+        st["ae"] = P1.estadistico_ae(ae, X)
     return st
 
 
@@ -696,9 +712,11 @@ def filas_modelos(r: int, modelos: dict) -> list[dict]:
         filas.append({"replica": r, "method": metodo, "arm": BRAZO_LIMPIO, "fallo": mensaje})
     ae = modelos["ae"]
     if ae is not None:
-        filas.append({"replica": r, "method": METODO_AE, "arm": BRAZO_LIMPIO, "ae_limit": float(ae["umbral"]),
-                      "ae_epochs": int(ae["epocas"]), "ae_best_epoch": int(ae["mejor_epoca"]),
-                      "n_fit": int(ae["n_tr"]), "ae_n_es": int(ae["n_es"]), "ae_n_cal": int(ae["n_cal"])})
+        for brazo, u in ae.get("limites_brazos", {BRAZO_LIMPIO: float(ae["umbral"])}).items():
+            filas.append({"replica": r, "method": METODO_AE, "arm": brazo, "ae_limit": float(u),
+                          "ae_architecture": ae.get("arquitectura"), "ae_epochs": int(ae["epocas"]),
+                          "ae_best_epoch": int(ae["mejor_epoca"]), "n_fit": int(ae["n_tr"]),
+                          "ae_n_es": int(ae["n_es"]), "ae_n_cal": int(ae["n_cal"])})
     return filas
 
 
@@ -719,14 +737,40 @@ def _candidato(nombre: str, fallos: list, funcion, *args):
         return None
 
 
+def ajustar_ae(cfg: dict, normales: pd.DataFrame, ids: dict, hp: dict, quantile_method: str, brazos_ae,
+               ensayo: bool, P1) -> dict:
+    """El autoencoder y los limites de sus brazos del factor 1, sobre el mismo modelo."""
+    ae = P1.ajustar_autoencoder(cfg, normales, ids, hp, quantile_method)
+    ids_ae = {**ids}
+    for brazo in brazos_ae:
+        if brazo.startswith("reservada_"):
+            ids_ae[brazo] = ids_reservada(ids["cal"], n_reservada(brazo), ensayo)
+    try:
+        ae["limites_brazos"] = P1.brazos_factor1_ae(cfg, normales, ids_ae, ae, quantile_method, brazos_ae)
+    except (NoSeEjecuta, KeyError):
+        raise
+    except Exception as exc:          # sin brazos del factor 1, el autoencoder sigue con su limite limpio
+        if type(exc).__name__ == "DecisionPendiente":
+            raise
+        ae["limites_brazos"] = {BRAZO_LIMPIO: float(ae["umbral"])}
+        ae["fallo_brazos"] = f"{type(exc).__name__}: {str(exc)[:280]}"
+    return ae
+
+
 def ajustar_replica(cfg: dict, lim: dict, normales: pd.DataFrame, ids: dict, dets, brazos_por_est, hp,
                     ensayo: bool, P1, con_ae: bool = True) -> dict:
     lineales = ajustar_lineales(cfg, lim, normales, ids, dets, brazos_por_est, ensayo, P1)
     fallos = []
     kp = _candidato(METODO_KPCA, fallos, ajustar_kpca, cfg, normales, ids, brazos_por_est[METODO_KPCA], ensayo)
     sens = _candidato(METODO_KPCA_SENS, fallos, ajustar_kpca_sensibilidad, cfg, normales, ids)
-    ae = (_candidato(METODO_AE, fallos, P1.ajustar_autoencoder, cfg, normales, ids, hp, lim["quantile_method"])
-          if con_ae else None)
+    ae = (_candidato(METODO_AE, fallos, ajustar_ae, cfg, normales, ids, hp, lim["quantile_method"],
+                     brazos_por_est[METODO_AE], ensayo, P1) if con_ae else None)
+    if ae is not None and ae.get("fallo_brazos"):
+        fallos.append(("ae_brazos_factor1", ae["fallo_brazos"]))
+        print(f"  AVISO: los brazos del factor 1 del autoencoder fallaron en esta replica (desviacion); el "
+              f"autoencoder sigue con su limite limpio: {ae['fallo_brazos']}", file=sys.stderr)
+    if ae is not None and ae["mejor_epoca"] == hp["epocas_max"]:
+        print(f"  AVISO: la mejor epoca del autoencoder es la ultima permitida ({hp['epocas_max']}).", file=sys.stderr)
     modelos = {"lineales": lineales, "kpca": kp, "kpca_sens": sens, "ae": ae, "fallos": fallos}
     papel = PAPEL_HIPOTESIS if kpca_en_hipotesis(cfg) else PAPEL_CANDIDATO
     modelos["lista"] = detectores_de_la_replica(dets, lineales, kp, sens, ae, brazos_por_est, papel)
@@ -766,6 +810,44 @@ def huella_codigo() -> str:
     return h.hexdigest()
 
 
+def _normalizar_hp(hp: dict) -> dict:
+    """Los hiperparametros como los guarda un JSON (tuplas a listas); sin arquitectura, el denso del C00."""
+    h = json.loads(json.dumps(hp, default=list))
+    h.setdefault("arquitectura", "denso_c00")
+    return h
+
+
+def comprobar_autoencoder(hp: dict, carpeta_p1: Path, ruta_c1: Path, hp_denso_c00: dict) -> None:
+    """El P1 del autoencoder y el C1 se hicieron con el autoencoder del yaml (autoencoder.*).
+
+    Cambiar autoencoder.* obliga a repetir el P1 del autoencoder (la regla de n sale de sus celdas)
+    y el C1 (el coste entra en compromiso.deteccion), que guardan los hiperparametros con que se
+    hicieron. El D1 tambien se repite, pero es descriptivo (el umbral de la FDR del retardo ya esta
+    fijado) y H1 no lo comprueba.
+    """
+    try:
+        prov = provenance.read_provenance(Path(carpeta_p1) / P1_AE)
+    except (OSError, ValueError) as exc:
+        raise NoSeEjecuta(f"no se puede leer la procedencia de {P1_AE}: {exc}") from None
+    usado = (prov.get("config") or {}).get("hp_ae")
+    if usado is None or _normalizar_hp(usado) != _normalizar_hp(hp):
+        raise NoSeEjecuta(f"el P1 del autoencoder ({P1_AE}) no se hizo con el autoencoder del yaml: "
+                          f"{usado} frente a {hp}. Repite el P1 del autoencoder, el D1 y el C1")
+    try:
+        c1 = pd.read_csv(ruta_c1)
+    except OSError as exc:
+        raise NoSeEjecuta(f"no se puede leer {ruta_c1}: {exc}") from None
+    fila = c1[c1["method"] == METODO_AE]
+    if len(fila) != 1:
+        raise NoSeEjecuta(f"{ruta_c1} no tiene una fila del autoencoder")
+    if "hp_ae" in fila and isinstance(fila["hp_ae"].iloc[0], str):
+        medido = _normalizar_hp(json.loads(fila["hp_ae"].iloc[0]))
+    else:                                                   # un C1 de antes del 2026-12-06: el denso
+        medido = _normalizar_hp(hp_denso_c00) if "ae_arquitectura" not in fila else {"arquitectura": None}
+    if medido != _normalizar_hp(hp):
+        raise NoSeEjecuta(f"el C1 no midio el autoencoder del yaml ({medido} frente a {hp}): repite el C1")
+
+
 def huella_h2() -> str:
     """SHA-256 de experiments/H2_veredicto_deteccion.py, tomada al empezar H1: el analisis queda
     congelado antes de ver ninguna replica (H2 se niega si no coincide)."""
@@ -792,7 +874,8 @@ CLAVES_REGLAS = ("protocolo", "datos", "particion", "pca", "limites_protocolo", 
                  "contrastes.delta.far", "contrastes.delta.retardo_muestras", "contrastes.lateralidad",
                  "contrastes.no_contrastables", "ablaciones.unidad_replica", "ablaciones.familia_holm",
                  "ablaciones.regla_equivalencia", "ablaciones.metrica_principal.factor1",
-                 "ablaciones.brazos_factor1", "ablaciones.brazos_factor1_kpca", "compromiso.deteccion", "coste")
+                 "ablaciones.brazos_factor1", "ablaciones.brazos_factor1_kpca", "ablaciones.brazos_factor1_ae",
+                 "autoencoder", "compromiso.deteccion", "coste")
 
 
 def huella_reglas(cfg: dict) -> str:
@@ -815,7 +898,7 @@ def rutas_confirmadas(carpeta_p1: Path, nombres=(P1_AE, P1_KPCA)) -> list[Path]:
     p1 = Path(carpeta_p1)
     return [YAML_PROTOCOLO, RAIZ / "docs" / "decisiones.md", IDS_CSV,
             *[p1 / n for n in nombres], *[provenance.provenance_path(p1 / n) for n in nombres],
-            C1_CSV, provenance.provenance_path(C1_CSV),
+            C1_CSV, provenance.provenance_path(C1_CSV), RUTA_LYU, exp / "I1_simulaciones_lyu.py",
             RAIZ / "tfmfdd", exp / "H1_deteccion_confirmatoria.py", exp / "H2_veredicto_deteccion.py",
             exp / "P1_piloto_varianza.py", exp / "I0_ids_rieth.py"]
 
@@ -946,7 +1029,11 @@ def preparar(args, cfg: dict, info_cfg: dict, P1, I0) -> dict:
     if (out / SALIDA_RUNS).exists():
         raise NoSeEjecuta(f"ya existe {out / SALIDA_RUNS}: la ejecucion confirmatoria es una sola. Si hay que "
                           "repetirla, mueve la carpeta entera (con parciales) y dilo en el registro de decisiones")
-    hp = dict(P1.HP_AE)
+    hp = P1.hp_autoencoder(cfg)
+    if (RAIZ / config.require(cfg, "autoencoder.simulaciones_lyu")).resolve() != RUTA_LYU.resolve():
+        raise NoSeEjecuta(f"autoencoder.simulaciones_lyu no es {RUTA_LYU.relative_to(RAIZ)}")
+    if not args.ensayo:
+        comprobar_autoencoder(hp, P1_DEFECTO, C1_CSV, P1.HP_AE)
     if args.epocas_max is not None:
         if args.epocas_max < 1:
             raise NoSeEjecuta("--epocas-max tiene que ser >= 1")
@@ -1004,6 +1091,7 @@ def ejecutar(argv=None) -> int:
         "reglas_sha256": huella_reglas(cfg),
         "codigo_sha256": huella_codigo(),
         "c1_sha256": None if args.ensayo else provenance.file_sha256(C1_CSV, text=True),
+        "lyu_sha256": provenance.file_sha256(RUTA_LYU, text=True),
         "commit": prep["git"]["commit"] if prep["git"] else None,
     }
     firma = _firma(configuracion)

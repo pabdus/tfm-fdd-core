@@ -115,6 +115,7 @@ LIMPIO = "limpio"
 EN_MUESTRA = "en_muestra"
 #: los nombres de H1 para los detectores fuera de hipotesis.baselines
 METODO_KPCA = "kpca"
+METODO_AE = "ae"
 METODO_KPCA_SENS = "kpca_sensibilidad"
 #: la fila comparadora (Diallo et al., 2025: AE frente a PCA con SPE) es la del autoencoder
 #: frente al baseline "pca" (hipotesis.baselines, el SPE). Se comprueba en el texto de la fila.
@@ -126,7 +127,7 @@ SALIDAS = ("H2_hipotesis.csv", "H2_hipotesis_veredicto.csv", "H2_hipotesis_publi
            "H2_hipotesis_secundaria.csv", "H2_replicas.csv", "H2_factor1.csv", "H2_compromiso_deteccion.csv",
            "H2_compromiso_pasos.csv", "H2_compromiso_por_replica.csv", "H2_sensibilidad_min_fdr.csv",
            "H2_sensibilidad_min_fdr_compromiso.csv", "H2_descriptiva.csv", "H2_tramo_copiado.csv",
-           "H2_hipotesis_signo.csv", "H2_dispersion_replicas.csv")
+           "H2_hipotesis_signo.csv", "H2_dispersion_replicas.csv", "H2_sensibilidad_lyu.csv")
 SIN_COMPARADORA = "sin fila comparadora"
 
 
@@ -449,7 +450,82 @@ def factor1(runs: pd.DataFrame, cfg) -> pd.DataFrame:
                                 margin=config.require(cfg, "contrastes.delta.retardo_muestras"),
                                 family=("method", "arm"), by=("method",), alpha=alpha)
         t4.insert(0, "familia", "exploratoria")
-    return pd.concat([t1, t2, t3, t4], ignore_index=True)
+        t_ae = factor1_autoencoder(runs, cfg, comun, margen_far, delta_fdr, alpha)
+    return pd.concat([t1, t2, t3, t4, t_ae], ignore_index=True)
+
+
+def factor1_autoencoder(runs: pd.DataFrame, cfg, comun: dict, margen_far: float, delta_fdr: float,
+                        alpha: float) -> pd.DataFrame:
+    """El autoencoder en el factor 1 (ablaciones.brazos_factor1_ae, fila del 2026-12-06): en_muestra frente
+    a limpio en la FAR, en una familia propia (m = 1); sus secundarios, exploratorios; el umbral de Lyu
+    (lyu_p98_65), descriptivo. Si el autoencoder no se ejecuto en ninguna replica, su contraste sale
+    "no contrastable" (p = 1)."""
+    bae = config.require(cfg, "ablaciones.brazos_factor1_ae")
+    descriptivos = list(bae.get("descriptivos") or [])
+    ae = runs[runs["method"] == METODO_AE]
+    normales = ae[ae["faultNumber"] == 0]
+    principal = normales[normales["arm"].isin([LIMPIO, EN_MUESTRA])]
+    if principal.empty:
+        base = runs[(runs["faultNumber"] == 0) & runs["arm"].isin([LIMPIO, EN_MUESTRA])]
+        principal = base[base["method"] == base["method"].iloc[0]].assign(method=METODO_AE, far=np.nan)
+    t1 = stats.compare_arms(principal, "far", margin=margen_far, family=(), by=("method",), **comun)
+    t1.insert(0, "familia", "principal_autoencoder")
+    partes = [t1]
+    if not ae.empty:
+        expl = normales[normales["arm"] != EN_MUESTRA]
+        if expl["arm"].nunique() > 1:
+            t2 = stats.compare_arms(expl, "far", margin=margen_far, family=("method", "arm"), by=("method",),
+                                    **comun)
+            t2.insert(0, "familia", "exploratoria")
+            partes.append(t2)
+        con_fallo = ae[ae["faultNumber"] > 0]
+        t3 = stats.compare_arms(con_fallo, ["fdr", "exceso_far_gemela"], margin={"fdr": delta_fdr,
+                                "exceso_far_gemela": delta_fdr}, family=("method", "faultNumber", "metric", "arm"),
+                                by=("method", "faultNumber"), **comun)
+        t3.insert(0, "familia", "exploratoria")
+        partes.append(t3)
+        filas = [{"method": METODO_AE, "arm": brazo, "replica": rep_, "retardo": v}
+                 for brazo, g in con_fallo.groupby("arm")
+                 for rep_, v in retardo_por_replica(g, cfg, _fallos_orden(cfg)).items()]
+        t4 = stats.compare_arms(pd.DataFrame(filas), "retardo", arm_col="arm", clean=LIMPIO, run_col="replica",
+                                margin=config.require(cfg, "contrastes.delta.retardo_muestras"),
+                                family=("method", "arm"), by=("method",), alpha=alpha)
+        t4.insert(0, "familia", "exploratoria")
+        partes.append(t4)
+    t = pd.concat(partes, ignore_index=True)
+    t.loc[t["arm"].isin(descriptivos), "familia"] = "descriptiva"
+    return t
+
+
+def sensibilidad_lyu(runs: pd.DataFrame, cfg, pares: set) -> pd.DataFrame:
+    """La hipotesis y el factor 1 sin las simulaciones con que Lyu et al. (2026) eligieron los
+    hiperparametros del Conv-AE (autoencoder.simulaciones_lyu, uso lyu_ajuste_autoencoders).
+
+    Descriptivo (fila del 2026-12-06): fuera, las filas (fallo, simulacion) de su ajuste y todas las de
+    una simulacion cuya normal de prueba (test_fault00) esta en su ajuste, porque de ella salen la FAR
+    emparejada, el exceso y la FAR del factor 1. Los fallos 3, 9 y 15 no estan en su ajuste.
+    """
+    normales_lyu = {r for f, r in pares if f == 0}
+    clave = list(zip(runs["faultNumber"].astype(int), runs["simulationRun"].astype(int)))
+    fuera = np.array([(f, r) in pares or r in normales_lyu for f, r in clave])
+    resto = runs[~fuera]
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            h = hipotesis(resto[resto["arm"] == LIMPIO], cfg)
+            f1 = factor1(resto, cfg)
+    except Exception as exc:                              # descriptivo: no detiene el analisis principal
+        return pd.DataFrame({"tabla": ["error"], "nota": [f"no se pudo calcular: {exc}"],
+                             "filas_fuera": [int(fuera.sum())]})
+    v = h["veredictos"].copy()
+    v.insert(0, "tabla", "veredicto")
+    f = f1[f1["familia"].isin(["principal", "principal_autoencoder"])].copy()
+    f.insert(0, "tabla", "factor1")
+    t = pd.concat([v, f], ignore_index=True)
+    t["filas_fuera"] = int(fuera.sum())
+    t["simulaciones_fuera_por_normal"] = len(normales_lyu & set(runs["simulationRun"].astype(int)))
+    t["nota"] = "sensibilidad descriptiva: sin las simulaciones del ajuste de Lyu et al. (2026)"
+    return t
 
 
 # ----------------------------------------------------------- compromiso
@@ -695,7 +771,7 @@ def _argumentos(argv=None):
     return p.parse_args(argv)
 
 
-def analizar(runs: pd.DataFrame, cfg, coste) -> dict:
+def analizar(runs: pd.DataFrame, cfg, coste, pares_lyu: set | None = None) -> dict:
     limpio = runs[runs["arm"] == LIMPIO]
     h = hipotesis(limpio, cfg)
     comp, pasos, comp_rep = compromiso(limpio, cfg, coste)
@@ -715,7 +791,9 @@ def analizar(runs: pd.DataFrame, cfg, coste) -> dict:
             "H2_sensibilidad_min_fdr_compromiso.csv": sens_comp,
             "H2_descriptiva.csv": desc, "H2_tramo_copiado.csv": tramo,
             "H2_hipotesis_signo.csv": prueba_signo(limpio, cfg),
-            "H2_dispersion_replicas.csv": dispersion_replicas(limpio, cfg)}
+            "H2_dispersion_replicas.csv": dispersion_replicas(limpio, cfg),
+            "H2_sensibilidad_lyu.csv": (sensibilidad_lyu(runs, cfg, pares_lyu) if pares_lyu is not None
+                                        else pd.DataFrame({"nota": ["sin la tabla de Lyu"]}))}
 
 
 def comprobar_configuracion(cfg: dict, info_cfg: dict, prov: dict, ruta_coste: Path) -> None:
@@ -747,7 +825,8 @@ def comprobar_configuracion(cfg: dict, info_cfg: dict, prov: dict, ruta_coste: P
         raise NoSeAnaliza(f"{ruta_coste} no es el C1 que habia cuando corrio H1 (c1_sha256 distinto)")
     rutas = [YAML_PROTOCOLO, RAIZ / config.require(cfg, "hipotesis.tabla_ventajas_publicadas"), RAIZ / "tfmfdd",
              Path(__file__).resolve(), Path(__file__).resolve().parent / "H1_deteccion_confirmatoria.py",
-             ruta_coste, provenance.provenance_path(ruta_coste)]
+             ruta_coste, provenance.provenance_path(ruta_coste),
+             RAIZ / config.require(cfg, "autoencoder.simulaciones_lyu")]
     try:
         estado = provenance.committed_status(rutas)
     except provenance.GitCheckError as exc:
@@ -784,13 +863,20 @@ def ejecutar(argv=None) -> int:
         if coste is None:
             print(f"AVISO [ensayo]: no esta {ruta_coste}: sin coste, los candidatos salen como desviacion del "
                   "criterio de compromiso (compromiso.deteccion).", file=sys.stderr)
-        tablas = analizar(runs, cfg, coste)
+        ruta_lyu = RAIZ / config.require(cfg, "autoencoder.simulaciones_lyu")
+        if not ensayo and provenance.file_sha256(ruta_lyu, text=True) != prov.get("config", {}).get("lyu_sha256"):
+            raise NoSeAnaliza(f"{ruta_lyu} no es la tabla de Lyu que habia cuando corrio H1 (lyu_sha256 distinto)")
+        tabla_lyu = pd.read_csv(ruta_lyu)
+        aj = tabla_lyu[(tabla_lyu["split"] == "test") & (tabla_lyu["uso"] == "lyu_ajuste_autoencoders")]
+        pares_lyu = set(zip(aj["faultNumber"].astype(int), aj["simulationRun"].astype(int)))
+        tablas = analizar(runs, cfg, coste, pares_lyu)
     except (NoSeAnaliza, KeyError, OSError) as exc:
         print(f"H2 no analiza: {exc}", file=sys.stderr)
         return 2
     contexto = provenance.run_context(__file__)
     h1_extra = prov.get("extra") or {}
     entradas = {"h1_runs": {"path": str(ruta), "sha256": prov["csv_sha256"]}}
+    entradas["simulaciones_lyu"] = {"path": str(ruta_lyu), "sha256": provenance.file_sha256(ruta_lyu, text=True)}
     if coste is not None:
         entradas["c1_coste"] = {"path": str(ruta_coste), "sha256": provenance.file_sha256(ruta_coste, text=True)}
     out.mkdir(parents=True, exist_ok=True)

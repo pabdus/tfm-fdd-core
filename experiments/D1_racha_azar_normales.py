@@ -236,9 +236,8 @@ def ejecutar(argv=None) -> int:
         kpca = P1.ajustar_kpca(cfg, normales, ids_normales)
         puntuadores["kpca"] = lambda X, r, s: (kpca.score(X)[1], kpca.spe_limit_)
     if "ae" in metodos:
-        ae = P1.ajustar_autoencoder(cfg, normales, ids_normales, dict(P1.HP_AE), lim["quantile_method"])
-        puntuadores["ae"] = lambda X, r, s: (P1.error_reconstruccion(ae["red"], ae["escalador"].transform(X)),
-                                             ae["umbral"])
+        ae = P1.ajustar_autoencoder(cfg, normales, ids_normales, P1.hp_autoencoder(cfg), lim["quantile_method"])
+        puntuadores["ae"] = lambda X, r, s: (P1.estadistico_ae(ae, X), ae["umbral"])
 
     prueba = P1.cargar_mirados(0, "test", ids_prueba, root, maximo)
     estadisticos = {m: [] for m in puntuadores}

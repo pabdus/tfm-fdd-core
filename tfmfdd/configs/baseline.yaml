@@ -389,6 +389,39 @@ kpca:                       # (2026-11-04) configuracion del KPCA de compromiso.
                             # (limits.limit_empirical); en la regla T2 o SPE de la figura,
                             # nivel_por_estadistico
 
+autoencoder:                # (2026-12-06) el del OE3: el de la hipotesis, el factor 1 y
+                            # compromiso.deteccion; lo usan P1, D1, C1 y H1 (P1.hp_autoencoder)
+  arquitectura: conv_lyu    # conv_lyu: el convolucional de Lyu et al. (2026), cuaderno 26 de
+                            # KitchinHUB/tep-manuscript (commit 3294bc4), sin transformador
+                            # (memoria, 4.2.7); denso_c00: el denso del C00, el provisional
+                            # hasta esta fila. Cambiarlo obliga a repetir el P1 del
+                            # autoencoder, el D1 y el C1 (H1 lo comprueba)
+  conv_lyu:                 # sus hiperparametros publicados, sin busqueda: Lyu los eligio con
+                            # la mitad de su prueba binaria (cuaderno 16), que se solapa con la
+                            # nuestra (limitacion y sensibilidad: simulaciones_lyu)
+    ventana: 40             # causal, dentro de cada simulacion; las 39 primeras muestras, NaN
+    filtros: 64
+    nucleo: 3
+    filtros_latentes: 128
+    lr: 0.00853432554832179  # el exacto de su conv_autoencoder_best.json (0,00853)
+    lote: 128
+    epocas_max: 100
+    paciencia: 10
+    mejora_min: 0.0         # como su codigo: cualquier mejora reinicia la paciencia
+    paso_ventanas_entrenamiento: 1
+  denso_c00:                # el del C00 (P1.HP_AE)
+    capas: [32, 16]
+    lr: 0.001
+    lote: 64
+    epocas_max: 200
+    paciencia: 15
+    mejora_min: 0.001
+  simulaciones_lyu: configs/referencias/lyu_simulaciones_3294bc4.csv  # (2026-12-06) las
+                            # que usa Lyu et al. (2026), reconstruidas desde su semilla sin
+                            # leer datos (experiments/I1_simulaciones_lyu.py). No se excluyen
+                            # de la prueba: H2 recalcula la hipotesis y el factor 1 sin las de
+                            # su ajuste, como analisis descriptivo
+
 ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre Rieth
                             # (parrafos 355 y 367; informe 06, 2.1 a 2.4). familia_holm y
                             # regla_equivalencia valen para los cuatro factores; el factor
@@ -451,6 +484,14 @@ ablaciones:                 # (v0.3) Prerregistro de las cuatro ablaciones sobre
                             # solo reservada_14 (los otros son limites parametricos de PCA)
     estadisticos: [spe]
     secundarios: [reservada_14]
+  brazos_factor1_ae:        # (2026-12-06) el autoencoder en el factor 1, sobre el mismo modelo:
+                            # limpio y en_muestra (el mismo estimador con las normales de
+                            # entrenamiento) en una familia propia (m = 1), aparte de la de los
+                            # cinco; reservada_14, exploratorio; lyu_p98_65 (el percentil
+                            # 98,65 de los errores de entrenamiento, el umbral de Lyu),
+                            # descriptivo
+    secundarios: [reservada_14]
+    descriptivos: [lyu_p98_65]
 
 compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de mejor
                             # compromiso, uno por tarea (parrafos 342, 349 y 369), sobre una

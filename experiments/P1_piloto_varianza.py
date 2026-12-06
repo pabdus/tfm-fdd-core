@@ -696,7 +696,13 @@ def ajustar_baselines(decisiones: dict, cfg: dict, normales: pd.DataFrame, ids: 
 
 
 def ajustar_autoencoder(cfg: dict, normales: pd.DataFrame, ids: dict, hp: dict, quantile_method: str) -> dict:
-    """Escalador (solo normales de ajuste), red (entrena con tr, para con es) y umbral (reservadas)."""
+    """Escalador (solo normales de ajuste), red (entrena con tr, para con es) y umbral (reservadas).
+
+    hp["arquitectura"] (de hp_autoencoder) elige el convolucional de Lyu o el denso del C00; sin esa
+    clave, el denso (HP_AE).
+    """
+    if hp.get("arquitectura", "denso_c00") == "conv_lyu":
+        return _ajustar_convae(cfg, normales, ids, hp, quantile_method)
     import torch
 
     semilla = config.require(cfg, "protocolo.semilla")
@@ -706,8 +712,8 @@ def ajustar_autoencoder(cfg: dict, normales: pd.DataFrame, ids: dict, hp: dict, 
     red, historia = entrenar_autoencoder(Z_tr, Z_es, hp, semilla)
     e_cal = error_reconstruccion(red, Z_cal)
     umbral = limits.limit_empirical(e_cal, alpha=config.require(cfg, "protocolo.alpha"), method=quantile_method)
-    return {"escalador": escalador, "red": red, "umbral": umbral, "epocas": len(historia),
-            "mejor_epoca": int(np.argmin(historia)) + 1, "n_tr": len(Z_tr), "n_es": len(Z_es),
+    return {"arquitectura": "denso_c00", "escalador": escalador, "red": red, "umbral": umbral,
+            "epocas": len(historia), "mejor_epoca": int(np.argmin(historia)) + 1, "n_tr": len(Z_tr), "n_es": len(Z_es),
             "n_cal": len(Z_cal), "torch_version": torch.__version__,
             "torch_threads": int(torch.get_num_threads())}
 
@@ -724,8 +730,200 @@ def ajustar_kpca(cfg: dict, normales: pd.DataFrame, ids: dict) -> KPCAMonitor:
 
 
 def puntuador_ae(ae: dict):
-    """(nombre, funcion X -> (estadistico, limite)) del autoencoder."""
-    return METODO_AE, lambda X: (error_reconstruccion(ae["red"], ae["escalador"].transform(X)), ae["umbral"])
+    """(nombre, funcion X -> (estadistico, limite)) del autoencoder, para UNA simulacion ordenada por sample."""
+    return METODO_AE, lambda X: (estadistico_ae(ae, X), ae["umbral"])
+
+
+# ------------------------------------------- el autoencoder del OE3 (yaml)
+#
+# autoencoder.arquitectura elige cual entra en el P1, D1, C1 y H1 (fila del 2026-12-06):
+#   - "conv_lyu": el autoencoder convolucional de Lyu et al. (2026), cuaderno 26 del repositorio
+#     KitchinHUB/tep-manuscript (commit 3294bc4) con use_transformer=False (memoria, 4.2.7). El codigo
+#     es el de Cesar (convae_protocolo.py, 04/12, del piloto v2 del OE3), traido aqui sin cambios de
+#     calculo para que el P1, el D1, el C1 y el H1 usen el mismo.
+#   - "denso_c00": el denso del C00 (HP_AE), el provisional hasta esa fila.
+
+ARQUITECTURAS_AE = ("conv_lyu", "denso_c00")
+#: Lyu et al. (2026): percentil de los errores de entrenamiento con que fijan su umbral (Conv-AE),
+#: el exacto de outputs/hyperparams/conv_autoencoder_best.json (98,65 en el articulo).
+PERCENTIL_LYU = 98.65427130589171
+LOTE_EVALUACION_CONV = 4096
+
+
+def hp_autoencoder(cfg: dict) -> dict:
+    """Los hiperparametros del autoencoder del yaml (autoencoder.*), con su arquitectura."""
+    arq = config.require(cfg, "autoencoder.arquitectura")
+    if arq not in ARQUITECTURAS_AE:
+        raise DecisionPendiente(f"autoencoder.arquitectura = {arq!r}: tiene que ser una de {ARQUITECTURAS_AE}")
+    hp = dict(config.require(cfg, f"autoencoder.{arq}"))
+    if arq == "denso_c00":
+        hp["capas"] = tuple(hp["capas"])
+    return {"arquitectura": arq, **hp}
+
+
+def ventanas_simulacion(Z: np.ndarray, w: int, paso: int = 1) -> np.ndarray:
+    """(n_ventanas, w, variables) de UNA simulacion; la ventana i termina en la muestra w - 1 + i * paso."""
+    Z = np.asarray(Z, dtype=np.float32)
+    if len(Z) < w:
+        return np.empty((0, w, Z.shape[1]), dtype=np.float32)
+    v = np.lib.stride_tricks.sliding_window_view(Z, (w, Z.shape[1]))[:, 0]
+    return np.ascontiguousarray(v[::paso], dtype=np.float32)
+
+
+def _por_simulacion(normales: pd.DataFrame, ids) -> list[np.ndarray]:
+    """Una matriz de variables por simulacion de `ids`, ordenada por sample (las ventanas no cruzan)."""
+    ids = [int(i) for i in ids]
+    sel = normales[normales["simulationRun"].isin(ids)]
+    faltan = set(ids) - set(sel["simulationRun"].astype(int).unique().tolist())
+    if faltan:
+        raise ValueError(f"faltan simulaciones normales en el DataFrame: {sorted(faltan)}")
+    salida = []
+    for sim, g in sel.groupby("simulationRun", sort=True):
+        g = g.sort_values("sample")
+        if not np.all(np.diff(g["sample"].to_numpy()) == 1):
+            raise ValueError(f"la simulacion normal {sim} no trae sus muestras seguidas: las ventanas no cuadrarian")
+        salida.append(data.values(g))
+    return salida
+
+
+def construir_convae(n_vars: int, hp: dict):
+    """ConvAutoencoder del cuaderno 26 de Lyu con use_transformer=False: 52 -> f -> fl -> f -> 52, ReLU."""
+    from torch import nn
+
+    class ConvAE(nn.Module):
+        def __init__(self):
+            super().__init__()
+            f, k = hp["filtros"], hp["nucleo"]
+            fl = (hp["filtros_latentes"] // 4) * 4          # como su codigo
+            pad = k // 2
+            self.encoder = nn.Sequential(nn.Conv1d(n_vars, f, k, padding=pad), nn.ReLU(),
+                                         nn.Conv1d(f, fl, k, padding=pad), nn.ReLU())
+            self.decoder = nn.Sequential(nn.Conv1d(fl, f, k, padding=pad), nn.ReLU(),
+                                         nn.Conv1d(f, n_vars, k, padding=pad))
+
+        def forward(self, x):                               # x: (lote, w, variables)
+            return self.decoder(self.encoder(x.permute(0, 2, 1))).permute(0, 2, 1)
+
+    return ConvAE()
+
+
+def error_ventanas(red, V: np.ndarray) -> np.ndarray:
+    """Error cuadratico medio de reconstruccion de cada ventana (memoria, Ecuacion 6)."""
+    import torch
+
+    red.eval()
+    salida = []
+    with torch.no_grad():
+        for i in range(0, len(V), LOTE_EVALUACION_CONV):
+            T = torch.from_numpy(np.ascontiguousarray(V[i:i + LOTE_EVALUACION_CONV]))
+            salida.append(((red(T) - T) ** 2).mean(dim=(1, 2)).numpy())
+    return np.concatenate(salida).astype(float) if salida else np.empty(0)
+
+
+def entrenar_convae(V_tr: np.ndarray, V_es: np.ndarray, hp: dict, semilla: int):
+    """Entrena con V_tr; parada temprana con V_es (normales); vuelve a la mejor epoca.
+
+    Como el cuaderno 26: cualquier mejora reinicia la paciencia (mejora_min = 0).
+    Devuelve (red, historia del error medio de V_es por epoca).
+    """
+    import torch
+
+    torch.manual_seed(semilla)
+    red = construir_convae(V_tr.shape[2], hp)
+    opt = torch.optim.Adam(red.parameters(), lr=hp["lr"])
+    A = torch.from_numpy(V_tr)
+    gen = torch.Generator().manual_seed(semilla)
+    historia, mejor, estado, sin_mejora = [], np.inf, None, 0
+    red.mejor_epoca_ = 0
+    for epoca in range(1, hp["epocas_max"] + 1):
+        red.train()
+        for idx in torch.randperm(len(A), generator=gen).split(hp["lote"]):
+            opt.zero_grad()
+            perdida = ((red(A[idx]) - A[idx]) ** 2).mean()
+            perdida.backward()
+            opt.step()
+        val = float(error_ventanas(red, V_es).mean())
+        historia.append(val)
+        if val < mejor * (1 - hp["mejora_min"]):
+            mejor, estado, sin_mejora = val, copy.deepcopy(red.state_dict()), 0
+            red.mejor_epoca_ = epoca
+        else:
+            sin_mejora += 1
+            if sin_mejora >= hp["paciencia"]:
+                break
+    if estado is None:
+        raise RuntimeError("el Conv-AE no tuvo ninguna epoca con error de parada finito")
+    red.load_state_dict(estado)
+    return red, historia
+
+
+def estadistico_conv(red, Z: np.ndarray, w: int) -> np.ndarray:
+    """Estadistico por muestra de UNA simulacion escalada: NaN en las w - 1 primeras (sin ventana completa)."""
+    s = np.full(len(Z), np.nan)
+    if len(Z) >= w:
+        s[w - 1:] = error_ventanas(red, ventanas_simulacion(Z, w))
+    return s
+
+
+def estadistico_ae(ae: dict, X: np.ndarray) -> np.ndarray:
+    """El estadistico del autoencoder en UNA simulacion sin escalar, ordenada por sample."""
+    Z = ae["escalador"].transform(X)
+    if ae.get("arquitectura", "denso_c00") == "conv_lyu":
+        return estadistico_conv(ae["red"], Z, ae["ventana"])
+    return error_reconstruccion(ae["red"], Z)
+
+
+def _ajustar_convae(cfg: dict, normales: pd.DataFrame, ids: dict, hp: dict, quantile_method: str) -> dict:
+    import torch
+
+    semilla = config.require(cfg, "protocolo.semilla")
+    w = int(hp["ventana"])
+    escalador = Scaler().fit(data.values(normales[normales["simulationRun"].isin(ids["ajuste"])]))   # regla 2
+    esc = lambda k: [escalador.transform(Z) for Z in _por_simulacion(normales, ids[k])]           # noqa: E731
+    V_tr = np.concatenate([ventanas_simulacion(Z, w, int(hp["paso_ventanas_entrenamiento"])) for Z in esc("tr")])
+    V_es = np.concatenate([ventanas_simulacion(Z, w) for Z in esc("es")])
+    V_cal = np.concatenate([ventanas_simulacion(Z, w) for Z in esc("cal")])
+    red, historia = entrenar_convae(V_tr, V_es, hp, semilla)
+    e_cal = error_ventanas(red, V_cal)
+    umbral = limits.limit_empirical(e_cal, alpha=config.require(cfg, "protocolo.alpha"), method=quantile_method)
+    return {"arquitectura": "conv_lyu", "escalador": escalador, "red": red, "umbral": umbral, "ventana": w,
+            "epocas": len(historia), "mejor_epoca": int(red.mejor_epoca_), "n_tr": int(len(V_tr)),
+            "n_es": int(len(V_es)), "n_cal": int(len(V_cal)), "torch_version": torch.__version__,
+            "torch_threads": int(torch.get_num_threads())}
+
+
+def errores_normales_ae(ae: dict, normales: pd.DataFrame, ids) -> np.ndarray:
+    """El estadistico del autoencoder en las normales `ids`, simulacion a simulacion, sin los NaN."""
+    e = np.concatenate([estadistico_ae(ae, X) for X in _por_simulacion(normales, ids)])
+    return e[~np.isnan(e)]
+
+
+def brazos_factor1_ae(cfg: dict, normales: pd.DataFrame, ids: dict, ae: dict, quantile_method: str,
+                      brazos) -> dict:
+    """Limites del factor 1 del autoencoder sobre el MISMO modelo (solo cambia el limite).
+
+    limpio: el del protocolo (cuantil protocolo.alpha en las 20 de calibracion); en_muestra: el mismo
+    estimador en las normales de entrenamiento (ids["tr"]); reservada_14: con las 14 de menor id de
+    las 20 de calibracion (ids["reservada_14"] si viene, para el ensayo); lyu_p98_65: el percentil
+    98,65 de los errores de entrenamiento, el umbral de Lyu et al. (2026).
+    """
+    alpha = config.require(cfg, "protocolo.alpha")
+    limites = {"limpio": float(ae["umbral"])}
+    e_tr = None
+    for brazo in brazos:
+        if brazo in ("en_muestra", "lyu_p98_65") and e_tr is None:
+            e_tr = errores_normales_ae(ae, normales, ids["tr"])
+        if brazo == "en_muestra":
+            limites[brazo] = float(limits.limit_empirical(e_tr, alpha=alpha, method=quantile_method))
+        elif brazo == "lyu_p98_65":
+            limites[brazo] = float(np.percentile(e_tr, PERCENTIL_LYU))
+        elif brazo == "reservada_14":
+            cal14 = ids.get("reservada_14") or sorted(int(i) for i in ids["cal"])[:14]
+            limites[brazo] = float(limits.limit_empirical(errores_normales_ae(ae, normales, cal14),
+                                                          alpha=alpha, method=quantile_method))
+        elif brazo != "limpio":
+            raise DecisionPendiente(f"brazo del autoencoder desconocido: {brazo!r}")
+    return limites
 
 
 def puntuador_kpca(kpca: KPCAMonitor):
@@ -923,7 +1121,11 @@ def ejecutar(argv=None) -> int:
         print(f"P1 no se ejecuta: --fallos deben ser fallos de Rieth entre 1 y 20, sin repetir; llego {fallos}.",
               file=sys.stderr)
         return 2
-    hp = dict(HP_AE)
+    try:
+        hp = hp_autoencoder(cfg)
+    except (DecisionPendiente, KeyError) as exc:
+        print(f"P1 no se ejecuta: el bloque autoencoder del yaml: {exc}", file=sys.stderr)
+        return 2
     if args.epocas_max is not None:
         hp["epocas_max"] = args.epocas_max
     provisional = bool(aplicadas)
@@ -999,8 +1201,11 @@ def ejecutar(argv=None) -> int:
     if args.metodo == METODO_AE:
         ae = ajustar_autoencoder(cfg, normales, ids_normales, hp, lim["quantile_method"])
         principal = puntuador_ae(ae)
-        print(f"Autoencoder: {ae['epocas']} epocas (mejor, la {ae['mejor_epoca']}), umbral empirico "
-              f"{ae['umbral']:.3f} con {ae['n_cal']} muestras reservadas; hilos de torch: {ae['torch_threads']}")
+        print(f"Autoencoder ({ae['arquitectura']}): {ae['epocas']} epocas (mejor, la {ae['mejor_epoca']}), umbral "
+              f"empirico {ae['umbral']:.4g} con {ae['n_cal']} muestras reservadas; hilos de torch: {ae['torch_threads']}")
+        if ae["mejor_epoca"] == hp["epocas_max"]:
+            print(f"AVISO: la mejor epoca es la ultima permitida ({hp['epocas_max']}): el tope de epocas manda.",
+                  file=sys.stderr)
     else:
         kpca = ajustar_kpca(cfg, normales, ids_normales)
         principal = puntuador_kpca(kpca)
@@ -1060,7 +1265,8 @@ def ejecutar(argv=None) -> int:
                              for b in decisiones["baselines"]},
         "scaler_source": {b: m.scaler_source_ for b, m in modelos.items()},
         "n_vars": data.N_VARS,
-        **({"ae_arquitectura": [data.N_VARS, *_capas_simetricas(hp["capas"]), data.N_VARS],
+        **({"ae_arquitectura": ([data.N_VARS, *_capas_simetricas(hp["capas"]), data.N_VARS]
+                                if hp["arquitectura"] == "denso_c00" else hp["arquitectura"]),
             "hp_ae": hp, "ae_limit": float(ae["umbral"]), "ae_limit_method": "empirical",
             "ae_epochs": ae["epocas"], "ae_best_epoch": ae["mejor_epoca"],
             "torch_version": ae["torch_version"], "torch_threads": ae["torch_threads"]}

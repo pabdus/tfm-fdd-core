@@ -225,7 +225,8 @@ def test_h1_ensayo_escribe_lo_que_promete(ensayo):
     assert brazos["pca_t2"] == {"limpio", "en_muestra", "t2_f", "t2_beta", "reservada_14"}
     assert brazos["pca_t2_o_spe"] == {"limpio", "en_muestra", "reservada_14"}
     assert brazos["kpca"] == {"limpio", "en_muestra", "reservada_14"}
-    assert brazos["ae"] == brazos["kpca_sensibilidad"] == {"limpio"}
+    assert brazos["ae"] == {"limpio", "en_muestra", "reservada_14", "lyu_p98_65"}
+    assert brazos["kpca_sensibilidad"] == {"limpio"}
     con = runs[runs["faultNumber"] > 0]
     assert np.allclose(con["exceso_far_gemela"], con["fdr"] - con["far_gemela"])
     # far_gemela es la far de la misma simulacion, detector y brazo en test_fault00
@@ -737,3 +738,55 @@ def test_huellas_de_codigo_y_rutas_confirmadas(tmp_path, monkeypatch):
     assert H1.nombres_p1(otro) == [H1.P1_AE]
     assert H1.P1_KPCA not in {p.name for p in H1.rutas_confirmadas(RAIZ / "results" / "summary",
                                                                      H1.nombres_p1(otro))}
+
+
+# ------------------------------------------- autoencoder del OE3 (fila del 2026-12-06)
+
+def test_h1_brazos_del_autoencoder(ensayo):
+    """Los brazos del factor 1 del autoencoder: el mismo estadistico, solo cambia el limite; los cuatro
+    en los 20 fallos, con su limite en H1_modelos.csv."""
+    runs = pd.read_csv(ensayo["out"] / H1.SALIDA_RUNS, float_precision="round_trip")
+    ae = runs[runs["method"] == "ae"]
+    assert set(ae["arm"]) == {"limpio", "en_muestra", "reservada_14", "lyu_p98_65"}
+    assert ae.groupby("arm")["faultNumber"].nunique().eq(21).all()
+    mod = pd.read_csv(ensayo["out"] / H1.SALIDA_MODELOS)
+    lim = mod[mod["method"] == "ae"]
+    assert set(lim["arm"]) == {"limpio", "en_muestra", "reservada_14", "lyu_p98_65"}
+    assert (lim["ae_architecture"] == "conv_lyu").all()
+    # el limite de cada brazo es el que usa la fila (mismo modelo, misma replica)
+    m = ae.merge(lim[["replica", "arm", "ae_limit"]], on=["replica", "arm"])
+    assert np.allclose(m["limit"], m["ae_limit"])
+
+
+def test_h2_factor1_del_autoencoder(ensayo):
+    f1 = pd.read_csv(ensayo["h2"] / "H2_factor1.csv")
+    p = f1[f1["familia"] == "principal_autoencoder"]
+    assert len(p) == 1 and p["method"].iloc[0] == "ae" and p["arm"].iloc[0] == "en_muestra"
+    assert p["family_m"].iloc[0] == 1
+    assert set(f1.loc[f1["arm"] == "lyu_p98_65", "familia"]) == {"descriptiva"}
+    assert "reservada_14" in set(f1.loc[(f1["method"] == "ae") & (f1["familia"] == "exploratoria"), "arm"])
+    # los cinco de siempre no cambian de familia
+    assert (f1.loc[f1["familia"] == "principal", "family_m"] == 5).all()
+    # sin autoencoder en ninguna replica: su contraste, no contrastable
+    cfg = _cfg()
+    runs = pd.read_csv(ensayo["out"] / H1.SALIDA_RUNS, float_precision="round_trip")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sin = H2.factor1(runs[runs["method"] != "ae"], cfg)
+    q = sin[sin["familia"] == "principal_autoencoder"]
+    assert len(q) == 1 and q["outcome"].iloc[0] == stats.OUTCOME_UNTESTABLE
+
+
+def test_h2_sensibilidad_sin_las_simulaciones_de_lyu(ensayo):
+    cfg = _cfg()
+    runs = pd.read_csv(ensayo["out"] / H1.SALIDA_RUNS, float_precision="round_trip")
+    pares = {(0, 101), (5, 102), (3, 103)}            # (3, 103) no puede estar en el de Lyu; aqui, para contar
+    t = H2.sensibilidad_lyu(runs, cfg, pares)
+    fuera = ((runs["simulationRun"] == 101) | ((runs["faultNumber"] == 5) & (runs["simulationRun"] == 102))
+             | ((runs["faultNumber"] == 3) & (runs["simulationRun"] == 103)))
+    assert (t["filas_fuera"] == int(fuera.sum())).all()
+    assert set(t["tabla"]) == {"veredicto", "factor1"}
+    assert {"principal", "principal_autoencoder"} <= set(t["familia"].dropna())
+    # la que escribe H2 en el ensayo: con la tabla real de Lyu
+    guardada = pd.read_csv(ensayo["h2"] / "H2_sensibilidad_lyu.csv")
+    assert "veredicto" in set(guardada["tabla"])

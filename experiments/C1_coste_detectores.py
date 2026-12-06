@@ -109,6 +109,18 @@ def predecir_ae(modelo, xb):
         return ((red(T) - T) ** 2).sum(dim=1).numpy()
 
 
+def predecir_convae(modelo, xb):
+    """El Conv-AE en linea: xb es (1, w, 52), la ventana que termina en la muestra nueva."""
+    import torch
+
+    red = modelo["red"]
+    red.eval()
+    v = np.asarray(xb[0])
+    with torch.no_grad():
+        T = torch.from_numpy(np.ascontiguousarray(modelo["escalador"].transform(v), dtype=np.float32))[None]
+        return ((red(T) - T) ** 2).mean(dim=(1, 2)).numpy()
+
+
 def medir_un_metodo(metodo: str, cfg: dict, root, P1) -> dict:
     """Lo que corre cada proceso nuevo: carga solo sus datos, fija los hilos y mide."""
     from threadpoolctl import threadpool_limits
@@ -140,9 +152,12 @@ def medir_un_metodo(metodo: str, cfg: dict, root, P1) -> dict:
         import torch
 
         torch.set_num_threads(c["hilos_torch"])
-        fit = lambda: P1.ajustar_autoencoder(cfg, normales, ids, dict(P1.HP_AE),        # noqa: E731
-                                             lim["quantile_method"])
-        X_infer, predict = X_inf, predecir_ae
+        hp = P1.hp_autoencoder(cfg)
+        fit = lambda: P1.ajustar_autoencoder(cfg, normales, ids, hp, lim["quantile_method"])  # noqa: E731
+        if hp["arquitectura"] == "conv_lyu":                 # una ventana de w muestras por muestra nueva
+            X_infer, predict = ventanas(X_inf, int(hp["ventana"]) - 1), predecir_convae
+        else:
+            X_infer, predict = X_inf, predecir_ae
     else:
         raise ValueError(f"metodo {metodo!r} no es uno de {METODOS}")
 
@@ -154,7 +169,9 @@ def medir_un_metodo(metodo: str, cfg: dict, root, P1) -> dict:
     fila.update({"maquina_referencia": c["maquina_referencia"], "hilos_blas_declarados": c["hilos_blas"],
                  "hilos_torch_declarados": c["hilos_torch"], "ajuste_incluye": c["ajuste_incluye"],
                  "inferencia_simulacion": ID_INFERENCIA, "inferencia_entradas": len(X_infer),
-                 "n_normales_ajuste": len(ids["ajuste"]), "n_normales_calibracion": len(ids["cal"])})
+                 "n_normales_ajuste": len(ids["ajuste"]), "n_normales_calibracion": len(ids["cal"]),
+                 "ae_arquitectura": P1.hp_autoencoder(cfg)["arquitectura"] if metodo == "ae" else None,
+                 "hp_ae": json.dumps(P1.hp_autoencoder(cfg), default=list, sort_keys=True) if metodo == "ae" else None})
     return fila
 
 

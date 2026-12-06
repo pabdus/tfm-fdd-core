@@ -522,7 +522,7 @@ def test_p1_corre_con_rieth_sintetico_y_provisional(tmp_path, rieth_sintetico):
     assert np.isfinite(celdas["hl_estimate"]).all()
     assert celdas["provisional"].all() and "hipotesis.metrica_ventaja" in celdas["provisional_keys"].iloc[0]
     for columna in ("far_window_normal", "normales_ajuste", "normales_calibracion", "n_components_pca",
-                    "n_components_dpca", "spe_limit_pca", "ae_limit", "hp_ae_capas", "alpha", "k", "semilla",
+                    "n_components_dpca", "spe_limit_pca", "ae_limit", "hp_ae_arquitectura", "alpha", "k", "semilla",
                     "baseline_statistic", "baseline_lags", "torch_threads"):
         assert columna in celdas, columna
     assert (celdas["far_window_normal"] == "[160, null]").all()
@@ -544,7 +544,10 @@ def test_p1_corre_con_rieth_sintetico_y_provisional(tmp_path, rieth_sintetico):
     con_fallo = runs[runs["faultNumber"] > 0]
     assert (con_fallo["n_fdr"] == 800).all()
     assert (con_fallo.loc[con_fallo["method"] == "dpca", "n_far"] == 158).all()   # 2 retardos sin evaluar
-    assert (con_fallo.loc[con_fallo["method"] != "dpca", "n_far"] == 160).all()
+    assert (con_fallo.loc[con_fallo["method"] == "pca", "n_far"] == 160).all()
+    # el Conv-AE del yaml (fila del 2026-12-06): sin estadistico en las w - 1 primeras muestras
+    assert (celdas["hp_ae_arquitectura"] == "conv_lyu").all()
+    assert (con_fallo.loc[con_fallo["method"] == "ae", "n_far"] == 160 - 39).all()
     assert np.allclose(con_fallo["exceso_far_gemela"], con_fallo["fdr"] - con_fallo["far_gemela"])
     fila = con_fallo[(con_fallo["method"] == "ae") & (con_fallo["faultNumber"] == 3) & (con_fallo["simulationRun"] == 2)]
     gemela = normales[(normales["method"] == "ae") & (normales["simulationRun"] == 2)]
@@ -597,7 +600,9 @@ def test_p1_fdr_cruda_con_la_regla_t2_o_spe(tmp_path, rieth_sintetico, capsys):
     assert len(celdas) == 2 and (celdas["metric"] == "fdr").all() and (celdas["n"] == 6).all()
     runs = pd.read_csv(out / P1.SALIDA_RUNS)
     assert (runs.loc[runs["method"] == "pca_t2_o_spe", "limit"] == 1.0).all()
-    assert (runs.loc[runs["faultNumber"] == 0, "n_far"] == 960).all()        # ventana [0, null]
+    normales = runs[runs["faultNumber"] == 0]
+    assert (normales.loc[normales["method"] != "ae", "n_far"] == 960).all()        # ventana [0, null]
+    assert (normales.loc[normales["method"] == "ae", "n_far"] == 960 - 39).all()   # Conv-AE: 39 sin ventana
     sub = runs[runs["faultNumber"] == 15].set_index(["method", "simulationRun"])["fdr"]
     ventaja = sub.loc["ae"] - sub.loc["pca_t2_o_spe"]
     celda = celdas[celdas["faultNumber"] == 15].iloc[0]

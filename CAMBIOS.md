@@ -4,6 +4,21 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### El Conv-AE de Lyu et al. (2026) como autoencoder del OE3, y las simulaciones de Lyu (6 de diciembre de 2026)
+
+Código y yaml; la fila del registro del 2026-12-06 decide `autoencoder.arquitectura` antes de la etiqueta. El código es el mismo en las dos ramas: solo cambia ese valor.
+
+- `configs/baseline.yaml` (y su copia en `tfmfdd/configs/`): bloque nuevo `autoencoder` (`arquitectura: conv_lyu | denso_c00`, los hiperparámetros de los dos y `simulaciones_lyu`) y `ablaciones.brazos_factor1_ae` (en_muestra en familia propia, reservada_14 exploratorio, lyu_p98_65 descriptivo). Entran en la huella de las reglas de H1.
+- `experiments/P1_piloto_varianza.py`: el Conv-AE del cuaderno 26 de Lyu (commit 3294bc4, `use_transformer=False`), con el código de Cesar (`convae_protocolo.py`, 04/12) sin cambios de cálculo: ventana causal de 40 muestras dentro de cada simulación, NaN en las 39 primeras, error cuadrático medio de la ventana (Ecuación 6), parada temprana con las 4 normales de parada y umbral en las 20 de calibración. `hp_autoencoder(cfg)` lee el yaml; `ajustar_autoencoder` elige la arquitectura; `estadistico_ae` puntúa una simulación; `brazos_factor1_ae` da los límites de los brazos sobre el mismo modelo. El denso del C00 sigue igual (`HP_AE`).
+- `experiments/H1_deteccion_confirmatoria.py`: el autoencoder del yaml, con sus cuatro brazos evaluados en los 20 fallos (límites en `H1_modelos.csv`). Se niega si el P1 del autoencoder o el C1 no se hicieron con el autoencoder del yaml, y exige confirmada en git la tabla de Lyu, cuya SHA-256 guarda.
+- `experiments/H2_veredicto_deteccion.py`: el factor 1 del autoencoder (familia `principal_autoencoder`, m = 1; reservada_14 exploratorio; lyu_p98_65 descriptivo; "no contrastable" si no se ejecutó en ninguna réplica) y `H2_sensibilidad_lyu.csv`: la hipótesis y el factor 1 sin las simulaciones con que Lyu eligió los hiperparámetros, ni las de una normal de prueba suya (descriptivo). Se niega si la tabla de Lyu cambió desde H1.
+- `experiments/C1_coste_detectores.py` y `experiments/D1_racha_azar_normales.py`: el autoencoder del yaml; en el C1, la inferencia en línea del Conv-AE es una ventana de 40 muestras por muestra nueva, y la fila lleva `ae_arquitectura`.
+- `experiments/I1_simulaciones_lyu.py` y `configs/referencias/lyu_simulaciones_3294bc4.csv`: las simulaciones de Rieth que usa Lyu, reconstruidas desde la semilla de sus cuadernos 01, 15 y 16 sin leer datos (7755 filas; cuadra con la reconstrucción de Cesar: 190 gemelas en su prueba binaria). Supone que `simulationRun.unique()` sale en orden 1..500 en los RData de Rieth, lo que no se puede comprobar sin los datos. Con n = 100, 60 de los 100 ids de prueba del OE1 aparecen en algún fichero de su ajuste, pero solo 92 de los 2100 pares (fichero, simulación), 7 normales de prueba y ningún fichero de los fallos 3, 9 y 15: por eso no se excluyen y se declaran, con la sensibilidad de H2.
+- Diferencias con el entrenamiento de Lyu que hay que declarar (la red y el bucle son los suyos): se entrena con 10 simulaciones normales (4610 ventanas) y no con 100, la parada temprana usa 4 y no 50, y el escalador se ajusta con las 14 de ajuste. Los valores de la tasa de aprendizaje y del percentil del umbral son los exactos de su `conv_autoencoder_best.json` (0,00853432554832179 y 98,65427130589171). P1 y H1 avisan si la mejor época es la última permitida.
+- Pruebas: `tests/test_convae_lyu_06dic.py` (8) y 3 nuevas en `tests/test_h1_h2_confirmatorio_02dic.py` (36 en total). Revisado por un agente independiente: sin bloqueantes (la red es idéntica a la del cuaderno 26 y el denso da los mismos números que antes); sus hallazgos, atendidos.
+
+**Qué resultados quedan afectados:** con `conv_lyu`, hay que repetir el P1 del autoencoder (la n puede cambiar), el D1 y el C1 antes de la etiqueta v0.5.1. Ningún resultado confirmatorio.
+
 ### H1 y H2 antes de la ejecución confirmatoria: FDR a FAR igualada, tolerancia a fallos y congelación del análisis (3 de diciembre de 2026)
 
 Código; no cambia ninguna regla de decisión del prerregistro. Lo que añade es descriptivo o es una negativa más a correr; la prueba de signo y la definición de la FDR a FAR igualada se declaran en la fila del registro del viernes, antes de la etiqueta.
