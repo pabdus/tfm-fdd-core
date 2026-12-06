@@ -1,0 +1,604 @@
+{
+  "csv": "D1_racha_azar_normales_limite.csv",
+  "csv_sha256": "0d9c94e1228328a00d0259522d02002d749eec2742d7f2b66e9e84807c4fcd14",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-06T04:32:12+00:00",
+  "created_local": "2026-12-05T23:32:12-05:00",
+  "script": "D1_racha_azar_normales.py",
+  "argv": [
+    "--root",
+    "~/datos_tfm/tep_rieth"
+  ],
+  "config": {
+    "protocolo": {
+      "alpha": 0.99,
+      "alpha_sensibilidad": 0.95,
+      "k_alarmas": 3,
+      "sample_minutes": 3.0,
+      "semilla": 42,
+      "min_fdr": 0.1,
+      "retardo_convencion": "appearance",
+      "min_fdr_sensibilidad": [
+        0.05,
+        0.15
+      ]
+    },
+    "contrastes": {
+      "alpha_contrastes": 0.05,
+      "delta": {
+        "fdr": 0.02,
+        "far": 0.005,
+        "retardo_muestras": 3,
+        "macro_f1": null
+      },
+      "lateralidad": "dos_unilaterales",
+      "no_contrastables": "cuentan_con_p_1"
+    },
+    "hipotesis": {
+      "metrica_ventaja": "exceso_far_gemela",
+      "mayor_es_mejor": true,
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "ablaciones.unidad_replica.grupos_prueba",
+        "agregado": "media"
+      },
+      "metodos": [
+        "ae",
+        "kpca"
+      ],
+      "baselines": [
+        {
+          "nombre": "pca",
+          "estadistico": "spe",
+          "lags": 0
+        },
+        {
+          "nombre": "dpca",
+          "estadistico": "spe",
+          "lags": 2
+        }
+      ],
+      "baselines_secundarios": {
+        "baselines": [
+          {
+            "nombre": "pca_t2",
+            "estadistico": "t2",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2",
+            "estadistico": "t2",
+            "lags": 2
+          },
+          {
+            "nombre": "pca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 2
+          }
+        ],
+        "holm": "por_estadistico"
+      },
+      "fallos_control": {
+        "fallos": [
+          5,
+          10,
+          16,
+          20
+        ],
+        "regla": {
+          "tabla": "configs/referencias/yin2012_tablas_transcripcion.csv",
+          "tabla_yin": 4,
+          "metodos": [
+            "PCA",
+            "DPCA"
+          ],
+          "fdr_min": 20.0,
+          "fdr_max": 80.0,
+          "excluidos": [
+            21
+          ]
+        },
+        "si_falla": "sin_apoyo"
+      },
+      "tabla_ventajas_publicadas": "configs/referencias/ventajas_publicadas.csv"
+    },
+    "deteccion": {
+      "ventana_far_normal": [
+        160,
+        null
+      ],
+      "falsas_alarmas_por_hora": "episodios",
+      "mediana_retardo": "censurada",
+      "suelo": {
+        "margen": 0.01,
+        "margen_sensibilidad": [
+          0.0,
+          0.005,
+          0.02
+        ],
+        "far_emparejada": "gemela_normal",
+        "alpha": 0.05,
+        "correccion": "ninguna",
+        "min_simulaciones": 5
+      },
+      "pr_auc_conjunto": "por_simulacion_con_gemela",
+      "persistencia_retardo": [
+        "fdr_h1",
+        "fdr_h2",
+        "persistence_gap"
+      ],
+      "racha_azar_normales": {
+        "tasas": [
+          0.01,
+          0.05,
+          0.1,
+          0.15
+        ],
+        "metodos": [
+          "pca",
+          "dpca",
+          "kpca",
+          "ae"
+        ]
+      }
+    },
+    "diagnostico": {
+      "incluir_normal": false,
+      "etiqueta_prefallo": null
+    },
+    "particion": {
+      "fraccion_ajuste": 0.6,
+      "fraccion_validacion": 0.2,
+      "fraccion_prueba": 0.2,
+      "calibracion_limites": 0.3,
+      "rieth": {
+        "normales_ajuste": 14,
+        "normales_parada": 4,
+        "normales_calibracion": 20,
+        "replicas_ajuste": 12,
+        "reparto": "subsample_disjunto_y_split_runs"
+      }
+    },
+    "datos": {
+      "fuente": "classic",
+      "runs_desarrollo": 20,
+      "runs_finales": 100,
+      "fault_onset_test": 160,
+      "regla_n": {
+        "piloto": "experiments/P1_piloto_varianza.py",
+        "sigma_ref": "max_sigma_upper_95",
+        "peldanos": [
+          {
+            "n": 100,
+            "si_sigma_ref_menor_o_igual": 0.05
+          },
+          {
+            "n": 200,
+            "si_sigma_ref_menor_o_igual": 0.07
+          },
+          {
+            "n": 400
+          }
+        ],
+        "tope": "ids_libres"
+      },
+      "ids_confirmatorios": {
+        "no_mirado_segun": "test",
+        "seleccion": "ids_mas_altos",
+        "normales_de": "unseen_train_fault00"
+      },
+      "tramo_copiado": "inicio_nominal_medido"
+    },
+    "pca": {
+      "variance": 0.85,
+      "spe_method": "box",
+      "lags": 0,
+      "t2_method": "f",
+      "quantile_method": "linear",
+      "calibration": "holdout"
+    },
+    "limites_protocolo": {
+      "t2_method": "empirical",
+      "spe_method": "empirical",
+      "quantile_method": "linear",
+      "nivel_por_estadistico": "sidak",
+      "orden_escalado_dpca": "escalar_y_retardar"
+    },
+    "kpca": {
+      "nucleo": "rbf",
+      "ancho": "mediana_d2",
+      "ancho_sensibilidad": 520.0,
+      "estadistico": "spe",
+      "componentes": "pca.variance",
+      "submuestreo": "ninguno",
+      "limite": "limites_protocolo"
+    },
+    "autoencoder": {
+      "arquitectura": "conv_lyu",
+      "conv_lyu": {
+        "ventana": 40,
+        "filtros": 64,
+        "nucleo": 3,
+        "filtros_latentes": 128,
+        "lr": 0.00853432554832179,
+        "lote": 128,
+        "epocas_max": 100,
+        "paciencia": 10,
+        "mejora_min": 0.0,
+        "paso_ventanas_entrenamiento": 1
+      },
+      "denso_c00": {
+        "capas": [
+          32,
+          16
+        ],
+        "lr": 0.001,
+        "lote": 64,
+        "epocas_max": 200,
+        "paciencia": 15,
+        "mejora_min": 0.001
+      },
+      "simulaciones_lyu": "configs/referencias/lyu_simulaciones_3294bc4.csv"
+    },
+    "ablaciones": {
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "subsample_runs_disjunto"
+      },
+      "familia_holm": "por_factor",
+      "regla_equivalencia": "effect_test",
+      "metrica_principal": {
+        "factor1": "far",
+        "factor2": null,
+        "factor3": null,
+        "factor4": null
+      },
+      "estimanda_factor3": null,
+      "brazo_sucio_factor2": null,
+      "brazos_factor1": {
+        "limpio": "limites_protocolo",
+        "sucio_principal": "en_muestra_mismo_estimador",
+        "secundarios": [
+          "t2_f",
+          "t2_beta",
+          "spe_jackson",
+          "reservada_14"
+        ],
+        "estadisticos": [
+          "t2",
+          "spe"
+        ]
+      },
+      "brazos_factor1_kpca": {
+        "estadisticos": [
+          "spe"
+        ],
+        "secundarios": [
+          "reservada_14"
+        ]
+      },
+      "brazos_factor1_ae": {
+        "secundarios": [
+          "reservada_14"
+        ],
+        "descriptivos": [
+          "lyu_p98_65"
+        ]
+      }
+    },
+    "compromiso": {
+      "deteccion": {
+        "candidatos": [
+          {
+            "nombre": "pca",
+            "familia": 1
+          },
+          {
+            "nombre": "dpca",
+            "familia": 1
+          },
+          {
+            "nombre": "kpca",
+            "familia": 1
+          },
+          {
+            "nombre": "ae",
+            "familia": 3
+          }
+        ],
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [
+          {
+            "metrica": "far",
+            "operador": "<=",
+            "valor": 0.015
+          }
+        ],
+        "orden": [
+          {
+            "metrica": "exceso_far_gemela",
+            "direccion": "max",
+            "empate": "contrastes.delta.fdr"
+          },
+          {
+            "metrica": "retardo",
+            "direccion": "min",
+            "empate": "contrastes.delta.retardo_muestras"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      },
+      "diagnostico": {
+        "candidatos": null,
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [],
+        "orden": [
+          {
+            "metrica": "macro_f1_rest",
+            "direccion": "max",
+            "empate": "contrastes.delta.macro_f1"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      }
+    },
+    "coste": {
+      "maquina_referencia": "ASUS TUF F15, Intel Core i7-13620H, 16 GB, Windows 11, CPU",
+      "hilos_blas": 1,
+      "hilos_torch": 1,
+      "ajuste_incluye": "ajuste_y_calibracion",
+      "batch_size": 1,
+      "n_repeats_fit": 3,
+      "n_warmup_fit": 1,
+      "n_repeats_infer": 5,
+      "n_warmup_infer": 10,
+      "memoria_reportada": "ajuste_e_inferencia"
+    },
+    "robustez": {
+      "niveles_deteccion": null,
+      "niveles_diagnostico": null,
+      "tipo_ruido": null,
+      "variables": null,
+      "sigma_s_de": null,
+      "n_repeticiones": null,
+      "numeros_comunes": null,
+      "metrica_deteccion": null,
+      "metrica_diagnostico": null,
+      "limite": null,
+      "confianza": null
+    },
+    "sensibilidad_ancho_kpca": {
+      "multiplos_mediana": [
+        0.25,
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "anchos_fijos": [
+        520.0
+      ],
+      "fdr": "ninguna"
+    },
+    "fallos_dificiles": [
+      3,
+      9,
+      15
+    ]
+  },
+  "config_files": [
+    {
+      "path": "configs/baseline.yaml",
+      "source": "cwd",
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
+    }
+  ],
+  "ids": {
+    "train_fault00": {
+      "tr": [
+        6,
+        8,
+        11,
+        19,
+        20,
+        21,
+        25,
+        29,
+        30,
+        34
+      ],
+      "es": [
+        7,
+        23,
+        24,
+        31
+      ],
+      "cal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        22,
+        26,
+        27,
+        28,
+        32,
+        33
+      ],
+      "ajuste": [
+        6,
+        7,
+        8,
+        11,
+        19,
+        20,
+        21,
+        23,
+        24,
+        25,
+        29,
+        30,
+        31,
+        34
+      ]
+    },
+    "test_fault00": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ]
+  },
+  "inputs": [],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "024efd0de9a72d4b35ea509f1c4ec4b6b950b61d",
+    "tags": [
+      "v0.5"
+    ],
+    "dirty": true,
+    "untracked": 4,
+    "status": [
+      " M results/summary/P1_piloto_varianza.csv",
+      " M results/summary/P1_piloto_varianza.provenance.json",
+      " M results/summary/P1_piloto_varianza_runs.csv",
+      " M results/summary/P1_piloto_varianza_runs.provenance.json",
+      "?? results/summary/P1_piloto_varianza_kpca.csv",
+      "?? results/summary/P1_piloto_varianza_kpca.provenance.json",
+      "?? results/summary/P1_piloto_varianza_kpca_runs.csv",
+      "?? results/summary/P1_piloto_varianza_kpca_runs.provenance.json"
+    ]
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "25.0.1",
+    "matplotlib_version": "3.11.2"
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "ram_total_bytes": 16788725760,
+    "python_version": "3.12.0",
+    "python_implementation": "CPython",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
+    "torch_version": "2.14.0+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.7.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.34.106.0"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 16,
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.dev"
+      }
+    ],
+    "blas_threads": "openblas=16;openmp=16;openblas=16",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": 0.015625
+  },
+  "extra": {
+    "manifiesto_rieth": {
+      "manifiesto": "SHA256SUMS.txt",
+      "manifiesto_sha256": "35ef6a6e1c8ffc3b613f6632610e82ecc648dd083dd67107e863d619a8486556",
+      "ficheros": {
+        "train_fault00.parquet": {
+          "bytes_segun_manifiesto": 20570080,
+          "bytes_en_disco": 20570080,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "b3b14d3069b757f4aba552b80600869b49e03b88cd68401049895137bbe40efa"
+        },
+        "test_fault00.parquet": {
+          "bytes_segun_manifiesto": 38783047,
+          "bytes_en_disco": 38783047,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "3a23c5fa17dfafde95310bd787489c3b622937f393551c61eec8732667b20449"
+        }
+      },
+      "discrepancias": []
+    },
+    "tasas": [
+      0.01,
+      0.05,
+      0.1,
+      0.15
+    ],
+    "metodos": [
+      "pca",
+      "dpca",
+      "kpca",
+      "ae"
+    ],
+    "umbrales_fdr": [
+      0.05,
+      0.1,
+      0.15
+    ]
+  }
+}

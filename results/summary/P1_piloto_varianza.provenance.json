@@ -1,15 +1,13 @@
 {
   "csv": "P1_piloto_varianza.csv",
-  "csv_sha256": "59558c24ca8202c78287ee255480d86c67e40be5b00434234c314f28dfbd44f3",
+  "csv_sha256": "0077d4de21c768280b8e5f6b20e1ace75d86830de685a3ee4ec2a6509a33b04f",
   "schema": "tfmfdd.provenance/1",
-  "created_utc": "2026-11-09T18:04:45+00:00",
-  "created_local": "2026-11-09T13:04:45-05:00",
+  "created_utc": "2026-12-06T04:00:42+00:00",
+  "created_local": "2026-12-05T23:00:42-05:00",
   "script": "P1_piloto_varianza.py",
   "argv": [
     "--root",
-    "~/datos_tfm/tep_rieth",
-    "--hilos-torch",
-    "4"
+    "~/datos_tfm/tep_rieth"
   ],
   "config": {
     "fuente": "rieth",
@@ -66,7 +64,7 @@
     },
     "t2_limit": {
       "pca": 47.471976288831115,
-      "dpca": 85.842283163069
+      "dpca": 85.84228316306901
     },
     "spe_limit": {
       "pca": 15.991423303578888,
@@ -91,28 +89,24 @@
       "dpca": "external"
     },
     "n_vars": 52,
-    "ae_arquitectura": [
-      52,
-      32,
-      16,
-      32,
-      52
-    ],
+    "ae_arquitectura": "conv_lyu",
     "hp_ae": {
-      "capas": [
-        32,
-        16
-      ],
-      "lr": 0.001,
-      "lote": 64,
-      "epocas_max": 200,
-      "paciencia": 15,
-      "mejora_min": 0.001
+      "arquitectura": "conv_lyu",
+      "ventana": 40,
+      "filtros": 64,
+      "nucleo": 3,
+      "filtros_latentes": 128,
+      "lr": 0.00853432554832179,
+      "lote": 128,
+      "epocas_max": 100,
+      "paciencia": 10,
+      "mejora_min": 0.0,
+      "paso_ventanas_entrenamiento": 1
     },
-    "ae_limit": 32.368468513488786,
+    "ae_limit": 0.062141425497829916,
     "ae_limit_method": "empirical",
-    "ae_epochs": 91,
-    "ae_best_epoch": 88,
+    "ae_epochs": 40,
+    "ae_best_epoch": 30,
     "torch_version": "2.14.0+cpu",
     "torch_threads": 4,
     "sigma_level": 0.95,
@@ -124,7 +118,7 @@
     {
       "path": "configs/baseline.yaml",
       "source": "cwd",
-      "sha256": "92d5043dcc210196c676f203263db446e0b78de48a8e2d8cb494abfbc0225bb0"
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
     }
   ],
   "ids": {
@@ -226,9 +220,9 @@
   "git": {
     "available": true,
     "repository": true,
-    "commit": "698b86c021356fd420462fda69b4b405400a02e7",
+    "commit": "024efd0de9a72d4b35ea509f1c4ec4b6b950b61d",
     "tags": [
-      "v0.4"
+      "v0.5"
     ],
     "dirty": false,
     "untracked": 0,
@@ -237,7 +231,7 @@
   "versions": {
     "pyyaml_version": "6.0.3",
     "pyarrow_version": "25.0.1",
-    "matplotlib_version": "3.11.0"
+    "matplotlib_version": "3.11.2"
   },
   "machine": {
     "platform": "Windows-11-10.0.26200-SP0",
@@ -249,20 +243,20 @@
     "ram_total_bytes": 16788725760,
     "python_version": "3.12.0",
     "python_implementation": "CPython",
-    "numpy_version": "2.4.6",
-    "scipy_version": "1.18.0",
-    "pandas_version": "3.0.3",
-    "sklearn_version": "1.9.0",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
     "torch_version": "2.14.0+cpu",
     "tfmfdd_version": "0.4.0",
     "psutil_version": "7.2.2",
-    "threadpoolctl_version": "3.6.0",
+    "threadpoolctl_version": "3.7.0",
     "threadpools": [
       {
         "user_api": "blas",
         "internal_api": "openblas",
         "num_threads": 16,
-        "version": "0.3.31.188.0"
+        "version": "0.3.34.106.0"
       },
       {
         "user_api": "blas",

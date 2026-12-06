@@ -1,0 +1,346 @@
+{
+  "csv": "P1_piloto_varianza_kpca.csv",
+  "csv_sha256": "96206de6805a5478e6591df1d00adf7fe03108952042647e50c7308ce811cceb",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-06T04:22:24+00:00",
+  "created_local": "2026-12-05T23:22:24-05:00",
+  "script": "P1_piloto_varianza.py",
+  "argv": [
+    "--root",
+    "~/datos_tfm/tep_rieth",
+    "--metodo",
+    "kpca"
+  ],
+  "config": {
+    "fuente": "rieth",
+    "metric": "exceso_far_gemela",
+    "higher_is_better": true,
+    "baselines": [
+      {
+        "nombre": "pca",
+        "estadistico": "spe",
+        "lags": 0
+      },
+      {
+        "nombre": "dpca",
+        "estadistico": "spe",
+        "lags": 2
+      }
+    ],
+    "far_window_normal": "[160, null]",
+    "normales_ajuste": 14,
+    "normales_calibracion": 20,
+    "normales_entrenar_ae": 10,
+    "normales_parar_ae": 4,
+    "normales_parada_fuente": "particion.rieth.normales_parada",
+    "replicas_ajuste": 1,
+    "n_ids_prueba": 20,
+    "max_id": 20,
+    "max_id_normales": 40,
+    "faults": [
+      3,
+      9,
+      15
+    ],
+    "alpha": 0.99,
+    "k": 3,
+    "min_fdr": 0.1,
+    "delay_convention": "appearance",
+    "sample_minutes": 3.0,
+    "semilla": 42,
+    "variance": 0.85,
+    "limites_fuente": "limites_protocolo",
+    "spe_method": "empirical",
+    "t2_method": "empirical",
+    "quantile_method": "linear",
+    "nivel_por_estadistico": "sidak",
+    "orden_escalado_dpca": "escalar_y_retardar",
+    "calibration": "holdout",
+    "alpha_por_estadistico": {
+      "pca": 0.99,
+      "dpca": 0.99
+    },
+    "n_components": {
+      "pca": 27,
+      "dpca": 56
+    },
+    "t2_limit": {
+      "pca": 47.471976288831115,
+      "dpca": 85.84228316306901
+    },
+    "spe_limit": {
+      "pca": 15.991423303578888,
+      "dpca": 41.629078244361914
+    },
+    "limit_source": {
+      "pca": {
+        "t2": "holdout",
+        "spe": "holdout"
+      },
+      "dpca": {
+        "t2": "holdout",
+        "spe": "holdout"
+      }
+    },
+    "limite_reservado": {
+      "pca": true,
+      "dpca": true
+    },
+    "scaler_source": {
+      "pca": "external",
+      "dpca": "external"
+    },
+    "n_vars": 52,
+    "metodo": "kpca",
+    "kpca_width_rule": "mediana_d2",
+    "kpca_width": 98.11735798634926,
+    "kpca_n_components": 533,
+    "kpca_variance": 0.85,
+    "kpca_alpha": 0.99,
+    "kpca_spe_limit": 0.29297934410191906,
+    "kpca_limit_source": "holdout",
+    "kpca_n_fit": 7000,
+    "kpca_n_cal": 10000,
+    "sigma_level": 0.95,
+    "hl_ci_level": 0.9,
+    "provisional": false,
+    "provisional_keys": ""
+  },
+  "config_files": [
+    {
+      "path": "configs/baseline.yaml",
+      "source": "cwd",
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
+    }
+  ],
+  "ids": {
+    "fuente": "rieth",
+    "max_id": 20,
+    "max_id_normales": 40,
+    "comprobado_con": "data.seen_runs (antes de cada carga)",
+    "ajuste": {
+      "fichero": "train_fault00.parquet",
+      "entrenar_ae": [
+        6,
+        8,
+        11,
+        19,
+        20,
+        21,
+        25,
+        29,
+        30,
+        34
+      ],
+      "parar_ae": [
+        7,
+        23,
+        24,
+        31
+      ],
+      "ajuste_pca_dpca": [
+        6,
+        7,
+        8,
+        11,
+        19,
+        20,
+        21,
+        23,
+        24,
+        25,
+        29,
+        30,
+        31,
+        34
+      ],
+      "calibracion": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        22,
+        26,
+        27,
+        28,
+        32,
+        33
+      ]
+    },
+    "prueba": {
+      "ficheros": [
+        "test_fault00.parquet",
+        "test_fault03.parquet",
+        "test_fault09.parquet",
+        "test_fault15.parquet"
+      ],
+      "simulationRun": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    }
+  },
+  "inputs": [],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "024efd0de9a72d4b35ea509f1c4ec4b6b950b61d",
+    "tags": [
+      "v0.5"
+    ],
+    "dirty": true,
+    "untracked": 0,
+    "status": [
+      " M results/summary/P1_piloto_varianza.csv",
+      " M results/summary/P1_piloto_varianza.provenance.json",
+      " M results/summary/P1_piloto_varianza_runs.csv",
+      " M results/summary/P1_piloto_varianza_runs.provenance.json"
+    ]
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "25.0.1",
+    "matplotlib_version": "3.11.2"
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "ram_total_bytes": 16788725760,
+    "python_version": "3.12.0",
+    "python_implementation": "CPython",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
+    "torch_version": "2.14.0+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.7.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.34.106.0"
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.dev"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 16,
+        "version": null
+      }
+    ],
+    "blas_threads": "openblas=16;openblas=16;openmp=16",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": 0.015625
+  },
+  "extra": {
+    "provisional": {
+      "fichero": null,
+      "claves": [],
+      "valores": {}
+    },
+    "limites": {
+      "fuente": "limites_protocolo",
+      "t2_method": "empirical",
+      "spe_method": "empirical",
+      "quantile_method": "linear",
+      "nivel_por_estadistico": "sidak",
+      "orden_escalado_dpca": "escalar_y_retardar"
+    },
+    "normales_parada": {
+      "n": 4,
+      "fuente": "particion.rieth.normales_parada"
+    },
+    "rieth": {
+      "manifiesto": "SHA256SUMS.txt",
+      "manifiesto_sha256": "35ef6a6e1c8ffc3b613f6632610e82ecc648dd083dd67107e863d619a8486556",
+      "ficheros": {
+        "train_fault00.parquet": {
+          "bytes_segun_manifiesto": 20570080,
+          "bytes_en_disco": 20570080,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "b3b14d3069b757f4aba552b80600869b49e03b88cd68401049895137bbe40efa"
+        },
+        "test_fault00.parquet": {
+          "bytes_segun_manifiesto": 38783047,
+          "bytes_en_disco": 38783047,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "3a23c5fa17dfafde95310bd787489c3b622937f393551c61eec8732667b20449"
+        },
+        "test_fault03.parquet": {
+          "bytes_segun_manifiesto": 38777040,
+          "bytes_en_disco": 38777040,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "6188fb97aa55b8074e5fd9397d5b9fc97507d3926da07f26c8bd53a9de250cf5"
+        },
+        "test_fault09.parquet": {
+          "bytes_segun_manifiesto": 38812549,
+          "bytes_en_disco": 38812549,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "cce79afc40a79f7f1c84eb669fe82591304b537b5396252a2601381050f6f07a"
+        },
+        "test_fault15.parquet": {
+          "bytes_segun_manifiesto": 38868583,
+          "bytes_en_disco": 38868583,
+          "bytes_coinciden": true,
+          "sha256_segun_manifiesto": "51dba8a1c112f53ed0185fdf1373f13a1ee14145cbb5caaf1a7b4aae08463846"
+        }
+      },
+      "discrepancias": []
+    },
+    "comprobacion_baselines": {
+      "csv_autoencoder": "results\\summary\\P1_piloto_varianza_runs.csv",
+      "sha256": "cc6abe33d1c481d401a51e9a4fab7597668944351daf5189a798208ac056956f",
+      "columnas": [
+        "fdr",
+        "far",
+        "far_gemela"
+      ],
+      "resultado": "identicos"
+    }
+  }
+}
