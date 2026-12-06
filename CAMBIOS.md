@@ -4,6 +4,15 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Tablas de la E3 con los resultados de la detección confirmatoria (6 de diciembre de 2026)
+
+Código nuevo; no cambia ningún cálculo ni ninguna regla.
+
+- `experiments/T1_tablas_e3.py`: lee las tablas de H2 en `results/summary` y escribe las de la memoria en `results/summary/tablas_e3/` (un `TE3_*.csv` por tabla, con su `.provenance.json`, y `tablas_e3.html` para copiarlas a Word). No calcula nada: solo cambia el formato (coma decimal, intervalos entre corchetes y nombres legibles), para que ninguna cifra de la memoria se escriba a mano. Se niega sin escribir nada si un CSV de H2 no es el que describe su procedencia, si viene de un ensayo o si no todos salen del mismo CSV de H1. Tablas: la familia de la hipótesis, el veredicto con cada margen del suelo (y sin las simulaciones de Lyu), los controles, la prueba de signo, la hipótesis secundaria, la ventaja publicada, la FDR por fallo, el compromiso (métricas, pasos y sensibilidad al umbral mínimo de FDR) y el factor 1 (los cinco contrastes principales y los tres brazos del autoencoder).
+- Pruebas: `tests/test_t1_tablas_e3.py` (5).
+
+**Qué resultados quedan afectados:** ninguno.
+
 ### El Conv-AE de Lyu et al. (2026) como autoencoder del OE3, y las simulaciones de Lyu (6 de diciembre de 2026)
 
 Código y yaml; la fila del registro del 2026-12-06 decide `autoencoder.arquitectura` antes de la etiqueta. El código es el mismo en las dos ramas: solo cambia ese valor.
