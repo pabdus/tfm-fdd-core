@@ -62,6 +62,11 @@ def test_genera_las_tablas_y_conserva_las_cifras(tmp_path):
     f1 = pd.read_csv(out / "TE3_factor1.csv", dtype=str)
     assert (f1["Familia (m)"] == "Principal (5)").sum() == 5
     assert (f1["Método"] == "Conv-AE").sum() == 3
+    um = pd.read_csv(out / "TE3_umbrales_ae.csv", dtype=str)
+    d = pd.read_csv(entrada / "H2_descriptiva.csv")
+    lyu = d[(d["method"] == "ae") & (d["arm"] == "lyu_p98_65") & (d["faultNumber"] == 0)]["far_mean"].iloc[0]
+    assert um.loc[um["Fallo"] == "0", "Conv-AE, umbral de Lyu (p98,65)"].iloc[0] == T1.num(lyu, 3)
+    assert len(um) == 21
 
 
 @pytest.mark.skipif(not HAY_H2, reason="no estan las tablas de H2 en results/summary")

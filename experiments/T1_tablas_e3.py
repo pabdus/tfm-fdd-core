@@ -257,6 +257,31 @@ def t_fdr(t: dict, fallos_hipotesis, fallos_control) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
+def t_umbrales_ae(t: dict, fallos_hipotesis, fallos_control) -> pd.DataFrame:
+    """El mismo Conv-AE con los cuatro umbrales, y el PCA (SPE) limpio como referencia."""
+    d = t["H2_descriptiva.csv"]
+    brazos = ["limpio", "reservada_14", "en_muestra", "lyu_p98_65"]
+    ae = d[(d["method"] == "ae") & (d["arm"].isin(brazos))]
+    pca = d[(d["method"] == "pca") & (d["arm"] == "limpio")]
+    faltan = set(brazos) - set(ae["arm"])
+    if faltan or pca.empty:
+        raise NoSeGenera(f"H2_descriptiva.csv no tiene los brazos del autoencoder {sorted(faltan)} "
+                         "o el PCA limpio")
+    filas = []
+    for f in sorted(int(x) for x in ae["faultNumber"].unique()):
+        col = "far_mean" if f == 0 else "fdr_mean"
+        papel = ("Normal (FAR)" if f == 0 else "Hipótesis" if f in fallos_hipotesis
+                 else "Control" if f in fallos_control else "")
+        fila = {"Fallo": f, "Papel": papel}
+        sub = ae[ae["faultNumber"] == f].set_index("arm")
+        for b in brazos:
+            nombre = brazo(b)
+            fila[f"Conv-AE, {nombre[0].lower() + nombre[1:]}"] = num(sub.loc[b, col], 3)
+        fila["PCA (SPE), limpio"] = num(pca[pca["faultNumber"] == f][col].iloc[0], 3)
+        filas.append(fila)
+    return pd.DataFrame(filas)
+
+
 def t_compromiso(t: dict) -> pd.DataFrame:
     d = t["H2_compromiso_deteccion.csv"]
     d = d[d["papel"] == "criterio"]
@@ -362,6 +387,10 @@ def construir(t: dict, cfg) -> list[tuple[str, str, str, pd.DataFrame]]:
         ("TE3_fdr_por_fallo.csv",
          "FDR media por fallo de cada detector con el umbral limpio (descriptiva); fila 0: FAR en las normales de prueba",
          "H2_descriptiva.csv (brazo limpio)", t_fdr(t, fallos_h, fallos_c)),
+        ("TE3_umbrales_ae.csv",
+         "El mismo Conv-AE con cuatro umbrales: FDR media por fallo; fila 0: FAR en las normales de prueba "
+         "(descriptiva), con el PCA (SPE) limpio como referencia",
+         "H2_descriptiva.csv (brazos del factor 1 del autoencoder)", t_umbrales_ae(t, fallos_h, fallos_c)),
         ("TE3_compromiso.csv",
          "Criterio de mejor compromiso de la detección: métricas de cada candidato",
          "H2_compromiso_deteccion.csv", t_compromiso(t)),
