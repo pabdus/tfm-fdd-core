@@ -2,8 +2,8 @@
   "csv": "TE3_hipotesis_secundaria.csv",
   "csv_sha256": "65bca7149451e08877b3625279aca5062123f6cdc9a49cffcd469f8aef7bdf18",
   "schema": "tfmfdd.provenance/1",
-  "created_utc": "2026-12-06T15:25:10+00:00",
-  "created_local": "2026-12-06T10:25:10-05:00",
+  "created_utc": "2026-12-06T16:58:02+00:00",
+  "created_local": "2026-12-06T11:58:02-05:00",
   "script": "T1_tablas_e3.py",
   "argv": [],
   "config": {
@@ -22,7 +22,7 @@
   "git": {
     "available": true,
     "repository": true,
-    "commit": "d0413d1340a6e7667f76b0cd63a8e3b05360a751",
+    "commit": "a073d16a1b203c2c469751ffd6ec525a1a6d25da",
     "tags": [],
     "dirty": false,
     "untracked": 0,
