@@ -127,6 +127,9 @@ def test_valores_con_otro_nombre_se_normalizan(entradas, tmp_path):
     d.to_csv(ruta, index=False)
     leido = K2.leer_confusion([ruta])
     assert set(leido["metodo"]) == {"rf"} and set(leido["conjunto"]) <= {"estimacion", "prueba"}
+    d["particion"] = d["particion"].map({"simulacion": "b_por_simulacion", "muestra": "a_por_muestra"})
+    d.to_csv(ruta, index=False)
+    assert set(K2.leer_confusion([ruta])["particion"]) <= {"simulacion", "muestra"}   # nombres de Jonathan
     d["particion"] = "otra"
     d.to_csv(ruta, index=False)
     with pytest.raises(K2.NoSeAnaliza, match="particion"):

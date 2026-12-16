@@ -4,6 +4,16 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### C2: coste de RF, kNN y SVM en la máquina de referencia; K2 lee los nombres de partición del bloque de Jonathan (16 de diciembre de 2026)
+
+Código nuevo y una corrección de lectura; no cambia ninguna regla. Ninguna salida confirmatoria del diagnóstico existe todavía.
+
+- `experiments/C2_coste_diagnostico.py`: el coste registrado del diagnóstico (fila 1, G; `coste.*`), como C1: cada clasificador en un proceso nuevo, lote 1, `coste.hilos_blas`, ajuste con el tamaño del confirmatorio sobre simulaciones de desarrollo (las 1 a 9 de los train, las 5 de entrenamiento de `split_runs`, sin el prefallo, submuestreo 10; 5.050 filas; semilla 43) e inferencia con la simulación 1 de test_fault00. `--anadir` suma la fila de la LSTM medida en la misma máquina. Escribe `log10_inferencia_s`, que lee K2 con `--coste`. No es la medición de Jonathan del 15/12 (`oe2_medir_coste_robustez.py`), que predice por lotes para planificar el tiempo de la robustez.
+- `experiments/K2_analisis_diagnostico.py`: acepta `a_por_muestra` y `b_por_simulacion` en la columna `particion`, los nombres que usa el bloque de Jonathan (comprobado con su CSV de ejemplo del formato común, commit 195aad3). Con v0.6.1, K2 se habría negado a leer sus ficheros.
+- Pruebas: `tests/test_c2_coste_diagnostico.py` (4) y una comprobación más en `tests/test_k2_analisis_diagnostico.py`.
+
+**Qué resultados quedan afectados:** ninguno.
+
 ### K1: H1_modelos.csv se comprueba con su procedencia, no con git (16 de diciembre de 2026)
 
 Corrección de código; no cambia ninguna regla ni ningún resultado (K1 no había exportado nada).

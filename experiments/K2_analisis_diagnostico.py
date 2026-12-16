@@ -92,8 +92,10 @@ ETA_SIN_RUIDO = "1.0"
 SIM, MUE = "simulacion", "muestra"
 EST, PRU = "estimacion", "prueba"
 SINONIMOS = {
-    "particion": {SIM: SIM, "por_simulacion": SIM, "sim": SIM, "simulation": SIM, "run": SIM, "por_run": SIM,
-                  MUE: MUE, "por_muestra": MUE, "sample": MUE, "aleatoria": MUE, "random": MUE},
+    "particion": {SIM: SIM, "por_simulacion": SIM, "b_por_simulacion": SIM, "sim": SIM, "simulation": SIM,
+                  "run": SIM, "por_run": SIM,
+                  MUE: MUE, "por_muestra": MUE, "a_por_muestra": MUE, "sample": MUE, "aleatoria": MUE,
+                  "random": MUE},     # a_por_muestra y b_por_simulacion: los nombres del bloque de Jonathan
     "conjunto": {EST: EST, "est": EST, "estimation": EST, PRU: PRU, "test": PRU, "prueba_independiente": PRU},
 }
 
