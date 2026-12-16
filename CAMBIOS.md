@@ -4,6 +4,15 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### K1: H1_modelos.csv se comprueba con su procedencia, no con git (16 de diciembre de 2026)
+
+Corrección de código; no cambia ninguna regla ni ningún resultado (K1 no había exportado nada).
+
+- `experiments/K1_alarmas_kpca_diagnostico.py`: con v0.6.1 se negaba a correr porque pedía a git `results/raw/H1/H1_modelos.csv`, que está en `results/raw/` (ignorada por git, como todo lo pesado). Ahora ese fichero no entra en la comprobación de git; lo garantiza su `.provenance.json` (`comprobar_modelos_h1`: la SHA-256 del texto es la de su procedencia y la procedencia no es de un ensayo), como hace H2 con las salidas de H1. Los errores de las comprobaciones de H1 salen como mensaje y código 2, sin traceback.
+- Pruebas: 2 nuevas en `tests/test_adenda_diagnostico_16dic.py` (14 en total).
+
+**Qué resultados quedan afectados:** ninguno.
+
 ### Análisis confirmatorio del diagnóstico, congelado antes de las salidas (16 de diciembre de 2026)
 
 Código nuevo; no cambia ninguna regla ni ningún valor del yaml. Se confirma y se etiqueta antes de abrir ninguna salida confirmatoria del diagnóstico.

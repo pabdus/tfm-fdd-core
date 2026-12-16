@@ -50,7 +50,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tfmfdd import config, data
+from tfmfdd import config, data, provenance
 
 RAIZ = Path(__file__).resolve().parents[1]
 YAML_PROTOCOLO = RAIZ / "configs" / "baseline.yaml"
@@ -137,6 +137,25 @@ def alarmas_de_simulacion(spe, limite: float, samples, desde: int, hasta: int) -
                          "alarma_racha3": racha[tramo].astype(np.int8)})
 
 
+def comprobar_modelos_h1(ruta: Path) -> dict:
+    """H1_modelos.csv es el de la ejecucion confirmatoria de H1: su .provenance.json lo describe.
+
+    El fichero esta en results/raw (fuera de git, como todo lo pesado), asi que no se puede
+    exigir que este confirmado: se exige que su SHA-256 (texto con LF) sea la que guarda su
+    procedencia y que esa procedencia no sea de un ensayo.
+    """
+    try:
+        prov = provenance.read_provenance(ruta)
+    except (OSError, ValueError) as exc:
+        raise NoSeEjecuta(f"no se puede leer la procedencia de {ruta}: {exc}") from None
+    if prov.get("csv_sha256") != provenance.file_sha256(ruta, text=True):
+        raise NoSeEjecuta(f"{ruta} no es el CSV que describe su .provenance.json (SHA-256 distinta)")
+    if (prov.get("extra") or {}).get("ensayo"):
+        raise NoSeEjecuta(f"{ruta} es de un ensayo de H1, no de la ejecucion confirmatoria")
+    git = prov.get("git") or {}
+    return {"csv_sha256": prov["csv_sha256"], "commit_h1": git.get("commit"), "etiquetas_h1": git.get("tags")}
+
+
 def _sha256(ruta: Path) -> str:
     return hashlib.sha256(Path(ruta).read_bytes()).hexdigest()
 
@@ -184,9 +203,11 @@ def preparar(args, cfg: dict, H1) -> dict:
             raise NoSeEjecuta(f"{carpeta} es una carpeta sintetica ({H1.MARCA_SINTETICO}): usa --ensayo")
         H1.comprobar_paquete()
         ids_csv, modelos, fallos = H1.IDS_CSV, MODELOS_H1, FALLOS
-        rutas = [YAML_PROTOCOLO, RAIZ / "docs" / "decisiones.md", ids_csv, ruta_grupos, modelos,
+        # H1_modelos.csv no entra: esta en results/raw, fuera de git; lo garantiza su procedencia
+        rutas = [YAML_PROTOCOLO, RAIZ / "docs" / "decisiones.md", ids_csv, ruta_grupos,
                  Path(__file__).resolve(), RAIZ / "experiments" / "H1_deteccion_confirmatoria.py", RAIZ / "tfmfdd"]
         git = H1.comprobar_git(rutas)
+        git = {**git, "modelos_h1": comprobar_modelos_h1(modelos)}
     for k, v in (("diagnostico.dos_etapas.detector", "kpca_replica_r"),
                  ("diagnostico.dos_etapas.alarma_principal", "por_muestra"),
                  ("diagnostico.dos_etapas.alarma_variante", "racha_causal_3")):
@@ -213,7 +234,10 @@ def ejecutar(argv=None) -> int:
     cfg = config.load_yaml(YAML_PROTOCOLO)
     H1 = _modulo("H1_deteccion_confirmatoria")
     try:
-        p = preparar(args, cfg, H1)
+        try:
+            p = preparar(args, cfg, H1)
+        except H1.NoSeEjecuta as exc:              # las comprobaciones de H1 (git, paquete)
+            raise NoSeEjecuta(str(exc)) from None
         h1 = limites_h1(p["modelos"])
         # 1 y 2: reajuste de los KPCA y comprobacion de los limites, antes de abrir ninguna prueba
         kpcas = {}

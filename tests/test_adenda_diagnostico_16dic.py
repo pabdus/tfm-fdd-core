@@ -250,3 +250,39 @@ def test_k1_de_punta_a_punta_con_datos_sinteticos(tmp_path):
     tasa = al.groupby("faultNumber")["alarma"].mean()
     assert tasa[1] > tasa[0] and tasa[0] < 0.2
     np.testing.assert_allclose(pd.read_csv(out / K1.SALIDA_LIMITES)["dif_relativa"], 0.0, atol=1e-12)
+
+
+# ------------------------------------------------------------------ K1, comprobaciones de la ejecucion real
+
+def test_k1_no_pide_a_git_lo_que_esta_en_results_raw(tmp_path, monkeypatch):
+    """H1_modelos.csv vive en results/raw (fuera de git): K1 no lo pide confirmado (fallo del
+    2026-12-16 con v0.6.1); lo comprueba con su .provenance.json."""
+    vistas = {}
+
+    def comprobar_git(rutas):
+        vistas["rutas"] = [Path(r).resolve() for r in rutas]
+        raise H1.NoSeEjecuta("parada de la prueba")
+    monkeypatch.setattr(H1, "comprobar_paquete", lambda: None)
+    monkeypatch.setattr(H1, "comprobar_git", comprobar_git)
+    monkeypatch.setattr(K1, "_modulo", lambda nombre: H1)
+    real = tmp_path / "rieth"
+    real.mkdir()
+    assert K1.ejecutar(["--root", str(real), "--out", str(tmp_path / "o")]) == 2     # sin traceback
+    raw = (RAIZ / "results" / "raw").resolve()
+    assert vistas["rutas"] and not any(raw in r.parents for r in vistas["rutas"])
+
+
+def test_k1_comprueba_h1_modelos_con_su_procedencia(tmp_path):
+    from tfmfdd import provenance
+    ruta = tmp_path / "H1_modelos.csv"
+    pd.DataFrame({"replica": [1], "method": ["kpca"], "arm": ["limpio"], "spe_limit": [0.3]}).to_csv(ruta, index=False)
+    with pytest.raises(K1.NoSeEjecuta):
+        K1.comprobar_modelos_h1(ruta)                       # sin procedencia
+    provenance.write_provenance(ruta, config={}, extra={"ensayo": False}, machine=False, git={})
+    assert K1.comprobar_modelos_h1(ruta)["csv_sha256"] == provenance.file_sha256(ruta, text=True)
+    ruta.write_text(ruta.read_text() + "2,kpca,limpio,0.4\n")
+    with pytest.raises(K1.NoSeEjecuta, match="SHA-256"):
+        K1.comprobar_modelos_h1(ruta)
+    provenance.write_provenance(ruta, config={}, extra={"ensayo": True}, machine=False, git={})
+    with pytest.raises(K1.NoSeEjecuta, match="ensayo"):
+        K1.comprobar_modelos_h1(ruta)
