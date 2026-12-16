@@ -50,7 +50,7 @@ def test_claves_nuevas_en_los_dos_yaml():
         assert sorted(bloque["tasas"]) == pytest.approx(sorted([1 - alpha, 0.10, *sens]))
         candidatos = [c["nombre"] for c in config.get(cfg, "compromiso.deteccion.candidatos")]
         assert sorted(bloque["metodos"]) == sorted(candidatos)
-        assert len(config.pending(cfg)) == 19      # con valor; 19 desde la segunda fila del 2026-12-02
+        assert len(config.pending(cfg)) == 8       # con valor; 19 desde la segunda fila del 2026-12-02, 8 desde el 2026-12-16
 
 
 def test_fila_del_registro():

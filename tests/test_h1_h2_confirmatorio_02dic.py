@@ -449,7 +449,7 @@ def test_huella_de_las_reglas_ignora_las_adendas_de_otros_bloques():
     cfg = _cfg()
     base = H1.huella_reglas(cfg)
     otro = copy.deepcopy(cfg)
-    otro["robustez"]["tipo_ruido"] = "gaussian"
+    otro["robustez"]["tipo_ruido"] = "uniform"     # gaussian desde la adenda del diagnostico (2026-12-16)
     otro["contrastes"]["delta"]["macro_f1"] = 0.03
     otro["compromiso"]["diagnostico"]["candidatos"] = [{"nombre": "rf", "familia": 2}]
     assert H1.huella_reglas(otro) == base

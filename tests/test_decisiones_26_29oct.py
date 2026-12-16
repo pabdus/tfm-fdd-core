@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import itertools
 import json
@@ -76,7 +77,8 @@ def test_valores_del_yaml_y_de_su_copia():
                        "empate": "contrastes.delta.retardo_muestras"},
                       {"metrica": "log10_inferencia_s", "direccion": "min", "empate": 1.0}]},
         "compromiso.diagnostico": {
-            "candidatos": None,
+            "candidatos": [{"nombre": "rf", "familia": 2}, {"nombre": "knn", "familia": 2},
+                           {"nombre": "svm", "familia": 2}, {"nombre": "lstm", "familia": 3}],
             "eliminacion": "frente_a_cualquiera_con_holm",
             "restricciones": [],
             "orden": [{"metrica": "macro_f1_rest", "direccion": "max",
@@ -95,17 +97,18 @@ def test_valores_del_yaml_y_de_su_copia():
 
 def test_quedan_30_pendientes_y_ninguna_de_estas():
     pendientes = set(config.pending(_cfg()))
-    assert len(pendientes) == 19        # 30 hasta el 2026-12-02 (delta del retardo y coste)
-    # ninguna de las decididas, ni ninguna clave por debajo de ellas, salvo la lista de candidatos
-    # del diagnostico, que sigue pendiente
+    assert len(pendientes) == 8         # 30 hasta el 2026-12-02 (delta del retardo y coste); 19 hasta el 2026-12-16
+    # ninguna de las decididas, ni ninguna clave por debajo de ellas (la lista de candidatos del
+    # diagnostico tiene valor desde la adenda del diagnostico, 2026-12-16)
     debajo = {p for p in pendientes for d in DECIDIDAS if p == d or p.startswith(d + ".")}
-    assert debajo == {"compromiso.diagnostico.candidatos"}
-    # siguen pendientes las de los factores 2 a 4 (adendas), la etiqueta del prefallo y la lista
-    # de candidatos del diagnostico (nueva el 2026-11-03)
+    assert debajo == set()
+    # siguen pendientes las de los factores 2 a 4 (adendas); la etiqueta del prefallo y la lista de
+    # candidatos del diagnostico tienen valor desde el 2026-12-16
     for clave in ("ablaciones.metrica_principal.factor2", "ablaciones.estimanda_factor3",
-                  "ablaciones.brazo_sucio_factor2", "diagnostico.etiqueta_prefallo",
-                  "compromiso.diagnostico.candidatos"):
+                  "ablaciones.brazo_sucio_factor2"):
         assert clave in pendientes, clave
+    for clave in ("diagnostico.etiqueta_prefallo", "compromiso.diagnostico.candidatos"):
+        assert clave not in pendientes, clave
 
 
 def test_reparto_anidado_de_las_simulaciones_de_prueba():
@@ -602,13 +605,16 @@ def test_compromiso_lista_cerrada_restriccion_y_referencias():
             assert o["direccion"] in ("max", "min")
             if isinstance(o["empate"], str):
                 config.get(cfg, o["empate"])                               # la clave existe
-    # lo que falta sigue pendiente y se fija antes de sus confirmatorios
+    # lo del diagnostico se fijo en su adenda (2026-12-16), antes de sus confirmatorios
     pendientes = set(config.pending(cfg))
-    assert {"contrastes.delta.macro_f1",
-            "diagnostico.etiqueta_prefallo", "compromiso.diagnostico.candidatos"} <= pendientes
+    assert not {"contrastes.delta.macro_f1",
+                "diagnostico.etiqueta_prefallo", "compromiso.diagnostico.candidatos"} & pendientes
+    assert config.get(cfg, "contrastes.delta.macro_f1") == 0.02
     assert config.get(cfg, "contrastes.delta.retardo_muestras") == 3    # fijado el 2026-12-02
+    sin_lista = copy.deepcopy(cfg)                    # como estaba antes del 2026-12-16
+    sin_lista["compromiso"]["diagnostico"]["candidatos"] = None
     with pytest.raises(KeyError):                     # sin su lista, el diagnostico no se aplica
-        _criterio(cfg, "diagnostico", {}, {"contrastes.delta.macro_f1": 0.02})
+        _criterio(sin_lista, "diagnostico", {}, {"contrastes.delta.macro_f1": 0.02})
 
 
 @pytest.mark.parametrize("escenario, esperado, resultado", [
@@ -801,8 +807,12 @@ def test_compromiso_sin_candidatos_que_cumplan():
 
 def test_compromiso_diagnostico_macro_f1_y_coste():
     """Diagnostico: sin restriccion; la macro-F1 (delta de prueba: 0,02) y despues el coste, con
-    una lista de prueba (la de verdad sigue en null)."""
-    cfg = _cfg()
+    una lista de prueba. Desde el 2026-12-16 la lista y el delta tienen valor en el yaml; esta
+    prueba los vuelve a null en una copia para seguir probando el oraculo con valores de prueba
+    (la lista de verdad, en tests/test_adenda_diagnostico_16dic.py)."""
+    cfg = copy.deepcopy(_cfg())
+    cfg["compromiso"]["diagnostico"]["candidatos"] = None
+    cfg["contrastes"]["delta"]["macro_f1"] = None
     rng = np.random.default_rng(20261103)
     U = 12
     de_prueba = {"contrastes.delta.macro_f1": 0.02,

@@ -27,7 +27,7 @@ def test_valores_en_los_dos_yaml():
         assert config.get(cfg, "protocolo.retardo_convencion") == "appearance"
         assert config.get(cfg, "coste") == COSTE
         assert "CPU" in config.get(cfg, "coste.maquina_referencia")
-        assert len(config.pending(cfg)) == 19
+        assert len(config.pending(cfg)) == 8      # 19 hasta la adenda del diagnostico (2026-12-16)
         assert not [p for p in config.pending(cfg) if p.startswith("coste.")]
 
 

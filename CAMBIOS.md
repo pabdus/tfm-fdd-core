@@ -4,6 +4,17 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Adenda del diagnóstico confirmatorio (16 de diciembre de 2026)
+
+Registro y yaml antes de la primera ejecución confirmatoria de diagnóstico; dos filas del 2026-12-16 en `docs/decisiones.md`. Código nuevo para el brazo de dos etapas; no cambia ningún cálculo de detección.
+
+- `configs/baseline.yaml` (y su copia en `tfmfdd/configs/`): con valor `diagnostico.etiqueta_prefallo` (descartar), `contrastes.delta.macro_f1` (0,02) y `compromiso.diagnostico.candidatos` (rf, knn, svm y lstm); claves nuevas en `diagnostico` (`unidad_analisis`, `particion_rieth`, `contrastes_oe2`, `clasificadores`, `formato_salida` y `dos_etapas`); en `robustez`, las ocho claves del diagnóstico (91 niveles de 1,0 a 10,0, ruido gaussiano con números comunes agrupado por simulación, `eq3`, confianza 0,99). Las tres de la robustez de detección siguen en null: quedan 8 pendientes (19 antes). `particion`, `coste` y el resto de lo que firma `H1.huella_reglas` no cambian.
+- `configs/referencias/Grupos_prueba_diagnostico_8x12_12dic.csv`: los 100 ids de prueba en 8 grupos de 12 con la regla de H1 (`H1.grupos_prueba`); fuera, 408, 436, 465 y 477.
+- `experiments/K1_alarmas_kpca_diagnostico.py`: reajusta el KPCA (brazo limpio) de las réplicas 1 a 8 de la detección, comprueba su límite contra `results/raw/H1/H1_modelos.csv` y exporta `alarma` y `alarma_racha3` por muestra (161 a 960) en la prueba independiente. Corre solo con el repositorio limpio y etiquetado; si un límite no coincide, no exporta.
+- Pruebas: `tests/test_adenda_diagnostico_16dic.py` (12, una de punta a punta con datos sintéticos). Se actualizan las que contaban 19 claves pendientes (ahora 8) y las que esperaban en null las tres del diagnóstico: `test_decisiones_26_29oct.py`, `test_v03_experimentos.py`, `test_adenda_kpca_hipotesis_19nov.py`, `test_adenda_retardo_coste_02dic.py`, `test_adenda_umbral_fdr_02dic.py` y `test_h1_h2_confirmatorio_02dic.py`.
+
+**Qué resultados quedan afectados:** ninguno de los ya calculados. La huella de reglas de H1 no cambia, así que H2 sigue aceptando el H1 de v0.5.1.
+
 ### Tablas de la E3 con los resultados de la detección confirmatoria (6 de diciembre de 2026)
 
 Código nuevo; no cambia ningún cálculo ni ninguna regla.

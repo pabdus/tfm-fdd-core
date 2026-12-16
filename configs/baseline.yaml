@@ -74,8 +74,11 @@ contrastes:                # (v0.3)
                            # retardos del A1 (PCA, TEP clasico, en la memoria); no las columnas
                            # de retardo del P1 (15/10 y 9/11) ni de V1. Antes (2026-10-15): a
                            # una adenda, con anclas externas y declarando lo visto
-    macro_f1: null         # A UNA ADENDA (2026-10-15): con la estimanda del OE2, antes de
-                           # sus confirmatorios. Lo usa compromiso.diagnostico (2026-11-03)
+    macro_f1: 0.02         # (2026-12-16) adenda del diagnostico (docs/decisiones.md, fila 1,
+                           # E): delta de los contrastes del optimismo del OE2 y empate del
+                           # primer paso de compromiso.diagnostico (macro-F1 sin la normal en
+                           # los 17 fallos sin 3, 9 y 15). Antes (2026-10-15): a una adenda,
+                           # con la estimanda del OE2, antes de sus confirmatorios
   lateralidad: dos_unilaterales  # (2026-10-15) dos unilaterales al alfa_contrastes cada
                            # uno, intervalo de Hodges-Lehmann al 1 - 2 alfa (lo implementado
                            # en stats.non_superiority_test); la refutacion lleva Holm y el
@@ -250,10 +253,77 @@ diagnostico:               # (v0.3)
                            # macro-F1 promedia los 20 fallos, y la F1 de la clase normal
                            # se reporta aparte (per_class). El mismo valor en los tres
                            # bloques
-  etiqueta_prefallo: null  # PENDIENTE. Que se hace con las muestras previas al inicio
-                           # del fallo en el diagnostico (regla 6). Cambia la macro-F1 de
-                           # compromiso.diagnostico: se fija antes de la primera ejecucion
-                           # confirmatoria de diagnostico (2026-11-03)
+  etiqueta_prefallo: descartar  # (2026-12-16) adenda del diagnostico (fila 1, D): en las
+                           # simulaciones con fallo se descartan las muestras previas al inicio
+                           # (1 a 20 en entrenamiento; 1 a 160 en la prueba independiente, que
+                           # se evalua de la 161 a la 960); la LSTM las usa solo como contexto
+                           # de la ventana. Antes: pendiente desde el 2026-11-03
+  unidad_analisis: replica # (2026-12-16) fila 1, C: optimismo por metodo, particion y replica =
+                           # macro-F1 de la estimacion - macro-F1 en la prueba independiente;
+                           # contrastes sobre las 8 replicas
+  particion_rieth:         # (2026-12-16) fila 1, B: reparto del diagnostico confirmatorio. Va
+                           # aqui y no en particion: H1.huella_reglas incluye particion
+    replicas: 8
+    simulaciones_por_clase: 9
+    ids_entrenamiento: [421, 492]   # ficheros de entrenamiento, en orden creciente (replica 1 =
+                           # 421 a 429, ..., replica 8 = 484 a 492); en train_fault00 son
+                           # normales de la deteccion (solo entrenan y estiman)
+    reparto: {entrenar: 5, validar: 2, estimar: 2}
+    reparto_funcion: "data.split_runs(9, fractions=(0.6, 0.2, 0.2), seed=42)"  # igual en
+                           # todas las clases (trayectorias emparejadas del mismo lado)
+    semilla_modelos_base: 42 # los modelos de la replica r (RF, SVM y LSTM) con 42 + r
+    semilla_reparto_muestra: "42 + r"  # brazo por muestra, los cuatro metodos (filas en RF,
+                           # kNN y SVM; ventanas en la LSTM)
+    diseno: compartidos    # el diseno distintos, solo en desarrollo
+    prueba_independiente: configs/referencias/Grupos_prueba_diagnostico_8x12_12dic.csv
+                           # 8 grupos de 12 ids de test (los 100 de la deteccion), con la
+                           # regla de H1.grupos_prueba; grupo r = replica r
+    prueba_independiente_fuera: [408, 436, 465, 477]
+    muestras_evaluadas: [161, 960]   # prueba independiente, en todas las clases
+    estimacion_lstm_desde: 39  # primera ventana completa; sin relleno; sesgo al alza del
+                           # optimismo de la LSTM declarado (fila 1, D)
+    submuestreo_principal: 10  # una de cada 10 filas por clase y simulacion (entrenamiento)
+    submuestreo_secundario: 1  # RF y kNN con todas las filas, fuera del criterio
+  contrastes_oe2:          # (2026-12-16) fila 1, F
+    funcion: stats.compare_arms  # con effect_test: p_relevant y p_equivalent, Holm por familia
+    delta: contrastes.delta.macro_f1
+    desenlace: [relevante, equivalente, inconcluso]  # regla registrada de las ablaciones
+    familias:
+      principal: {metodos: [rf, knn, svm], particiones: [simulacion, muestra], filas: 6}
+      lstm: {metodos: [lstm], particiones: [simulacion, muestra], filas: 2}
+  clasificadores:          # (2026-12-16) fila 1, A: una configuracion por metodo, sin rejilla
+    rf: {n_estimators: 100}      # random_state = semilla_modelos_base + r
+    knn: {n_neighbors: 5}
+    svm: {kernel: rbf, C: 1.0, gamma: scale}  # random_state = semilla_modelos_base + r
+    lstm:                  # Lyu et al. (2026); semilla = semilla_modelos_base + r
+      capas: [32, 32, 32]
+      dropout: 0.066
+      ventana: 39          # causal, dentro de cada simulacion, etiqueta del ultimo instante
+      paso_ventana: 10     # en el entrenamiento; una sola configuracion, sin brazo con paso 1
+      lr: 0.00196
+      lote: 32
+      epocas_max: 100
+      paciencia: 10
+      validacion: por_simulacion  # en los dos brazos
+  formato_salida:          # (2026-12-16) fila 2, K
+    confusion_largo: [replica, metodo, submuestreo, particion, conjunto, eta, clase_real,
+                      clase_predicha, n]
+                           # 441 celdas por matriz (tambien n = 0); eta con un decimal (1.0 sin
+                           # ruido); la LSTM con submuestreo = 1
+    prediccion_por_muestra: [replica, metodo, simulationRun, faultNumber, sample,
+                             clase_predicha]
+                           # .csv.gz; solo RF, kNN y SVM del analisis principal, muestras
+                           # 161 a 960
+    clave_cruce: [replica, simulationRun, faultNumber, sample]  # sample contado desde 1
+    alarmas_kpca: [replica, simulationRun, faultNumber, sample, alarma, alarma_racha3]
+                           # experiments/K1_alarmas_kpca_diagnostico.py
+  dos_etapas:              # (2026-12-16) fila 2, I; descriptivo, fuera de Holm y del criterio
+    detector: kpca_replica_r  # el KPCA (brazo limpio) de la replica r de la deteccion, con el
+                           # limite verificado contra results/raw/H1/H1_modelos.csv
+    alarma_principal: por_muestra
+    alarma_variante: racha_causal_3
+    cancelacion: true
+    clasificadores: [rf, knn, svm]  # los de la comparacion principal, sin reentrenar
 
 particion:
   fraccion_ajuste: 0.6
@@ -569,12 +639,14 @@ compromiso:                 # (2026-11-03, precisado el 2026-11-04) criterio de 
                             # maquina de referencia (coste.*). Empatan si el mayor no pasa de 10
                             # veces el menor (10 veces justas, empate)
   diagnostico:              # familias 2 y 3
-    candidatos: null        # PENDIENTE (2026-11-03): lista cerrada como la de deteccion, con la
-                            # familia de cada uno: los clasificadores del OE2 bajo el protocolo
-                            # (familia 2) y la red recurrente del OE3 (familia 3), una
-                            # configuracion por metodo. La declaran Jonathan y Cesar en una
-                            # adenda con fecha y etiqueta antes de la primera ejecucion
-                            # confirmatoria de diagnostico
+    candidatos:             # (2026-12-16) adenda del diagnostico (fila 1, A): lista cerrada,
+                            # una configuracion por metodo (diagnostico.clasificadores). La LSTM
+                            # sale si el 2026-12-17 su salida no esta en el formato comun.
+                            # Antes: pendiente desde el 2026-11-03
+      - {nombre: rf, familia: 2}
+      - {nombre: knn, familia: 2}
+      - {nombre: svm, familia: 2}
+      - {nombre: lstm, familia: 3}
     eliminacion: frente_a_cualquiera_con_holm  # como en deteccion
     restricciones: []
     orden:
@@ -606,20 +678,36 @@ coste:                      # (v0.3; fijado el 2026-12-02) parrafo 369; cost.mea
   memoria_reportada: ajuste_e_inferencia  # el pico del ajuste y el de la inferencia, esta con
                             # infer_memory = "subprocess", para que los dos puedan ser exactos
 
-robustez:                   # (v0.3) PENDIENTE. Adaptacion del indice de Bernal-de
-                            # Lazaro et al. (2018), "con la rejilla de niveles de ruido,
-                            # se declarara antes de ejecutar" (parrafo 369)
-  niveles_deteccion: null   # rejilla de niveles (D_p depende del paso)
-  niveles_diagnostico: null
-  tipo_ruido: null          # gaussian | uniform
-  variables: null
-  sigma_s_de: null          # de que datos sale sigma_s, con que ddof y en que unidades
-  n_repeticiones: null
-  numeros_comunes: null
-  metrica_deteccion: null   # far | missed_detection | eq3
-  metrica_diagnostico: null # eq3 | one_minus_macro_f1
-  limite: null              # fijo o recalibrado en cada nivel
-  confianza: null
+robustez:                   # (v0.3; diagnostico fijado el 2026-12-16 en la adenda del
+                            # diagnostico, fila 2, J) Indice J_RIL de Bernal-de Lazaro et al.
+                            # (2018), ecs. 2 a 7, con lo que contesto el director el 2026-12-14
+                            # (paso de eta 0,1 y D_p con la pendiente del primer tramo).
+                            # robustness.noisy_versions, robustness_curve y robustness_index. La
+                            # robustez de deteccion no la cubre esa adenda: sus tres claves
+                            # siguen en null
+  niveles_deteccion: null   # PENDIENTE (deteccion)
+  niveles_diagnostico: {inicio: 1.0, fin: 10.0, paso: 0.1, n: 91}  # np.round(np.linspace(1.0,
+                            # 10.0, 91), 1); eta = 1.0 es sin ruido. Sobre la prueba
+                            # independiente (sus 960 muestras; se puntuan las 161 a 960)
+  tipo_ruido: gaussian      # (2026-12-16) aditivo, blanco, sin truncar
+  variables: all            # las 52 de data.VAR_NAMES, en ese orden
+  sigma_s_de: normales_entrenamiento_replica_ddof1  # desviacion de cada variable con las
+                            # normales de entrenamiento de la replica, ddof = 1, en unidades
+                            # fisicas; el ruido se suma antes del escalado de cada metodo
+  n_repeticiones: 1         # una realizacion por replica; la unidad del intervalo t (ec. 6) es
+                            # la replica (n_e = 8)
+  numeros_comunes: true     # noisy_versions(seed = 42 + r, common_random_numbers = True,
+                            # groups = (faultNumber, simulationRun)): una realizacion base por
+                            # simulacion, escalada por raiz(eta - 1), la misma en los 4 metodos
+  metrica_deteccion: null   # PENDIENTE (deteccion)
+  metrica_diagnostico: eq3  # acierto medio por clase con k = 21 (incluida la normal); variante
+                            # declarada: one_minus_macro_f1 (20 fallos)
+  limite: null              # PENDIENTE (deteccion): solo aplica a detectores
+  confianza: 0.99           # intervalo t de la ec. 6, literal del articulo
+  semilla_diagnostico: "42 + r"
+  agrupacion_ruido: [faultNumber, simulationRun]
+  modelos_diagnostico: [rf, knn, svm, lstm]  # con la particion por simulacion; RF, kNN y
+                            # SVM con submuestreo 10
 
 sensibilidad_ancho_kpca:    # (2026-11-19) rejilla descriptiva del ancho (observacion del
                             # director a la E2). Solo normales y sin ninguna FDR; no puede
