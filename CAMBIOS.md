@@ -4,6 +4,15 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Análisis confirmatorio del diagnóstico, congelado antes de las salidas (16 de diciembre de 2026)
+
+Código nuevo; no cambia ninguna regla ni ningún valor del yaml. Se confirma y se etiqueta antes de abrir ninguna salida confirmatoria del diagnóstico.
+
+- `experiments/K2_analisis_diagnostico.py`: valida las salidas en el formato común contra lo registrado (las 441 celdas, eta con un decimal, las 94 matrices por réplica y método, n = 9.600 por clase en la prueba y el n de la estimación por simulación, la predicción por muestra frente a su matriz y el cruce con las alarmas de K1) y se niega a analizar si algo no cuadra (`--solo-validar` para comprobar los ficheros antes de enviarlos). Después: optimismo por réplica y contrastes del OE2 con `stats.compare_arms` y `effect_test` (familia principal de 6 filas y familia de la LSTM de 2, Holm en cada una); descriptivos de los parciales y del análisis secundario; compromiso del diagnóstico con `H2.criterio_compromiso` (necesita `--coste`); F1, sensibilidad y precisión por clase; brazo de dos etapas con las dos alarmas; J_RIL con I_yy, D_p y ΔI y las curvas con su intervalo t (eq3 y 1 − macro-F1); matrices sumadas. La variante de la FAR del sistema con 960 muestras no es calculable con la predicción por muestra registrada (161 a 960): se declara.
+- Pruebas: `tests/test_k2_analisis_diagnostico.py` (15, con matrices sintéticas del tamaño registrado).
+
+**Qué resultados quedan afectados:** ninguno.
+
 ### Adenda del diagnóstico confirmatorio (16 de diciembre de 2026)
 
 Registro y yaml antes de la primera ejecución confirmatoria de diagnóstico; dos filas del 2026-12-16 en `docs/decisiones.md`. Código nuevo para el brazo de dos etapas; no cambia ningún cálculo de detección.
