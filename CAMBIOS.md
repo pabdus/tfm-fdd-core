@@ -4,6 +4,16 @@ Cada versión dice qué cambió y **qué resultados quedan afectados**. Es la no
 
 ## Sin publicar
 
+### Coste del diagnóstico medido en la máquina de referencia (16 y 17 de diciembre de 2026)
+
+Resultados de C2, sin cambios de código ni de reglas. Se confirman antes de abrir ninguna salida confirmatoria del diagnóstico.
+
+- `results/summary/C2_con_lstm/C2_coste_diagnostico.csv`: los cuatro candidatos medidos en la misma sesión (17/12; la LSTM con `oe3_lstm_coste.py` del repositorio tfm-oe3, commit b3a4b56, añadida con `--anadir`). **Es el coste que usa el compromiso del diagnóstico** (K2 con `--coste`), decidido el 17/12 antes de ver ningún resultado. Inferencia por muestra (mediana, lote 1): RF 13,42 ms, kNN 1,52 ms, SVM 2,93 ms, LSTM 1,33 ms.
+- `results/summary/C2_coste_diagnostico.csv`: la primera medición de RF, kNN y SVM (16/12). No entra en el compromiso; se conserva como registro.
+- Variabilidad que se declara: entre las dos sesiones, RF y kNN repiten (13,49 frente a 13,42 ms; 1,47 frente a 1,52 ms), pero la SVM pasa de 1,33 a 2,93 ms con un rango interno estrecho en cada sesión (1,27–1,40 y 2,89–3,17 ms). Es compatible con que el proceso de la SVM corriera en otro tipo de núcleo (el i7-13620H tiene núcleos de rendimiento y de eficiencia); no se puede comprobar con lo registrado. La regla del coste (empate si el mayor no pasa de 10 veces el menor) deja pares cerca del umbral: RF frente a LSTM, 10,08 en la medición que cuenta (RF frente a SVM era 10,14 en la primera). No se vuelve a medir: se usa la medición fijada y la variabilidad se informa en la memoria.
+
+**Qué resultados quedan afectados:** ninguno de los ya calculados.
+
 ### C2: coste de RF, kNN y SVM en la máquina de referencia; K2 lee los nombres de partición del bloque de Jonathan (16 de diciembre de 2026)
 
 Código nuevo y una corrección de lectura; no cambia ninguna regla. Ninguna salida confirmatoria del diagnóstico existe todavía.
