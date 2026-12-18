@@ -1,0 +1,748 @@
+{
+  "csv": "K2_por_clase.csv",
+  "csv_sha256": "2db6005e7492cef5826a2e6340f1fdfcce0a5a52893362141b5b07928fa30a09",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-18T05:39:31+00:00",
+  "created_local": "2026-12-18T00:39:31-05:00",
+  "script": "K2_analisis_diagnostico.py",
+  "argv": [
+    "--confusion",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r1.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r2.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r3.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r4.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r5.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r6.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r7.csv",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_confusion_r8.csv",
+    "results/raw/K2_entradas/OE2_confirmatorio_confusion_LSTM.csv",
+    "--predicciones",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r1.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r2.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r3.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r4.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r5.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r6.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r7.csv.gz",
+    "results/raw/K2_entradas/oe2/OE2_confirmatorio_predicciones_r8.csv.gz",
+    "--coste",
+    "results/summary/C2_con_lstm/C2_coste_diagnostico.csv"
+  ],
+  "config": {
+    "protocolo": {
+      "alpha": 0.99,
+      "alpha_sensibilidad": 0.95,
+      "k_alarmas": 3,
+      "sample_minutes": 3.0,
+      "semilla": 42,
+      "min_fdr": 0.1,
+      "retardo_convencion": "appearance",
+      "min_fdr_sensibilidad": [
+        0.05,
+        0.15
+      ]
+    },
+    "contrastes": {
+      "alpha_contrastes": 0.05,
+      "delta": {
+        "fdr": 0.02,
+        "far": 0.005,
+        "retardo_muestras": 3,
+        "macro_f1": 0.02
+      },
+      "lateralidad": "dos_unilaterales",
+      "no_contrastables": "cuentan_con_p_1"
+    },
+    "hipotesis": {
+      "metrica_ventaja": "exceso_far_gemela",
+      "mayor_es_mejor": true,
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "ablaciones.unidad_replica.grupos_prueba",
+        "agregado": "media"
+      },
+      "metodos": [
+        "ae",
+        "kpca"
+      ],
+      "baselines": [
+        {
+          "nombre": "pca",
+          "estadistico": "spe",
+          "lags": 0
+        },
+        {
+          "nombre": "dpca",
+          "estadistico": "spe",
+          "lags": 2
+        }
+      ],
+      "baselines_secundarios": {
+        "baselines": [
+          {
+            "nombre": "pca_t2",
+            "estadistico": "t2",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2",
+            "estadistico": "t2",
+            "lags": 2
+          },
+          {
+            "nombre": "pca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 0
+          },
+          {
+            "nombre": "dpca_t2_o_spe",
+            "estadistico": "t2_o_spe",
+            "lags": 2
+          }
+        ],
+        "holm": "por_estadistico"
+      },
+      "fallos_control": {
+        "fallos": [
+          5,
+          10,
+          16,
+          20
+        ],
+        "regla": {
+          "tabla": "configs/referencias/yin2012_tablas_transcripcion.csv",
+          "tabla_yin": 4,
+          "metodos": [
+            "PCA",
+            "DPCA"
+          ],
+          "fdr_min": 20.0,
+          "fdr_max": 80.0,
+          "excluidos": [
+            21
+          ]
+        },
+        "si_falla": "sin_apoyo"
+      },
+      "tabla_ventajas_publicadas": "configs/referencias/ventajas_publicadas.csv"
+    },
+    "deteccion": {
+      "ventana_far_normal": [
+        160,
+        null
+      ],
+      "falsas_alarmas_por_hora": "episodios",
+      "mediana_retardo": "censurada",
+      "suelo": {
+        "margen": 0.01,
+        "margen_sensibilidad": [
+          0.0,
+          0.005,
+          0.02
+        ],
+        "far_emparejada": "gemela_normal",
+        "alpha": 0.05,
+        "correccion": "ninguna",
+        "min_simulaciones": 5
+      },
+      "pr_auc_conjunto": "por_simulacion_con_gemela",
+      "persistencia_retardo": [
+        "fdr_h1",
+        "fdr_h2",
+        "persistence_gap"
+      ],
+      "racha_azar_normales": {
+        "tasas": [
+          0.01,
+          0.05,
+          0.1,
+          0.15
+        ],
+        "metodos": [
+          "pca",
+          "dpca",
+          "kpca",
+          "ae"
+        ]
+      }
+    },
+    "diagnostico": {
+      "incluir_normal": false,
+      "etiqueta_prefallo": "descartar",
+      "unidad_analisis": "replica",
+      "particion_rieth": {
+        "replicas": 8,
+        "simulaciones_por_clase": 9,
+        "ids_entrenamiento": [
+          421,
+          492
+        ],
+        "reparto": {
+          "entrenar": 5,
+          "validar": 2,
+          "estimar": 2
+        },
+        "reparto_funcion": "data.split_runs(9, fractions=(0.6, 0.2, 0.2), seed=42)",
+        "semilla_modelos_base": 42,
+        "semilla_reparto_muestra": "42 + r",
+        "diseno": "compartidos",
+        "prueba_independiente": "configs/referencias/Grupos_prueba_diagnostico_8x12_12dic.csv",
+        "prueba_independiente_fuera": [
+          408,
+          436,
+          465,
+          477
+        ],
+        "muestras_evaluadas": [
+          161,
+          960
+        ],
+        "estimacion_lstm_desde": 39,
+        "submuestreo_principal": 10,
+        "submuestreo_secundario": 1
+      },
+      "contrastes_oe2": {
+        "funcion": "stats.compare_arms",
+        "delta": "contrastes.delta.macro_f1",
+        "desenlace": [
+          "relevante",
+          "equivalente",
+          "inconcluso"
+        ],
+        "familias": {
+          "principal": {
+            "metodos": [
+              "rf",
+              "knn",
+              "svm"
+            ],
+            "particiones": [
+              "simulacion",
+              "muestra"
+            ],
+            "filas": 6
+          },
+          "lstm": {
+            "metodos": [
+              "lstm"
+            ],
+            "particiones": [
+              "simulacion",
+              "muestra"
+            ],
+            "filas": 2
+          }
+        }
+      },
+      "clasificadores": {
+        "rf": {
+          "n_estimators": 100
+        },
+        "knn": {
+          "n_neighbors": 5
+        },
+        "svm": {
+          "kernel": "rbf",
+          "C": 1.0,
+          "gamma": "scale"
+        },
+        "lstm": {
+          "capas": [
+            32,
+            32,
+            32
+          ],
+          "dropout": 0.066,
+          "ventana": 39,
+          "paso_ventana": 10,
+          "lr": 0.00196,
+          "lote": 32,
+          "epocas_max": 100,
+          "paciencia": 10,
+          "validacion": "por_simulacion"
+        }
+      },
+      "formato_salida": {
+        "confusion_largo": [
+          "replica",
+          "metodo",
+          "submuestreo",
+          "particion",
+          "conjunto",
+          "eta",
+          "clase_real",
+          "clase_predicha",
+          "n"
+        ],
+        "prediccion_por_muestra": [
+          "replica",
+          "metodo",
+          "simulationRun",
+          "faultNumber",
+          "sample",
+          "clase_predicha"
+        ],
+        "clave_cruce": [
+          "replica",
+          "simulationRun",
+          "faultNumber",
+          "sample"
+        ],
+        "alarmas_kpca": [
+          "replica",
+          "simulationRun",
+          "faultNumber",
+          "sample",
+          "alarma",
+          "alarma_racha3"
+        ]
+      },
+      "dos_etapas": {
+        "detector": "kpca_replica_r",
+        "alarma_principal": "por_muestra",
+        "alarma_variante": "racha_causal_3",
+        "cancelacion": true,
+        "clasificadores": [
+          "rf",
+          "knn",
+          "svm"
+        ]
+      }
+    },
+    "particion": {
+      "fraccion_ajuste": 0.6,
+      "fraccion_validacion": 0.2,
+      "fraccion_prueba": 0.2,
+      "calibracion_limites": 0.3,
+      "rieth": {
+        "normales_ajuste": 14,
+        "normales_parada": 4,
+        "normales_calibracion": 20,
+        "replicas_ajuste": 12,
+        "reparto": "subsample_disjunto_y_split_runs"
+      }
+    },
+    "datos": {
+      "fuente": "classic",
+      "runs_desarrollo": 20,
+      "runs_finales": 100,
+      "fault_onset_test": 160,
+      "regla_n": {
+        "piloto": "experiments/P1_piloto_varianza.py",
+        "sigma_ref": "max_sigma_upper_95",
+        "peldanos": [
+          {
+            "n": 100,
+            "si_sigma_ref_menor_o_igual": 0.05
+          },
+          {
+            "n": 200,
+            "si_sigma_ref_menor_o_igual": 0.07
+          },
+          {
+            "n": 400
+          }
+        ],
+        "tope": "ids_libres"
+      },
+      "ids_confirmatorios": {
+        "no_mirado_segun": "test",
+        "seleccion": "ids_mas_altos",
+        "normales_de": "unseen_train_fault00"
+      },
+      "tramo_copiado": "inicio_nominal_medido"
+    },
+    "pca": {
+      "variance": 0.85,
+      "spe_method": "box",
+      "lags": 0,
+      "t2_method": "f",
+      "quantile_method": "linear",
+      "calibration": "holdout"
+    },
+    "limites_protocolo": {
+      "t2_method": "empirical",
+      "spe_method": "empirical",
+      "quantile_method": "linear",
+      "nivel_por_estadistico": "sidak",
+      "orden_escalado_dpca": "escalar_y_retardar"
+    },
+    "kpca": {
+      "nucleo": "rbf",
+      "ancho": "mediana_d2",
+      "ancho_sensibilidad": 520.0,
+      "estadistico": "spe",
+      "componentes": "pca.variance",
+      "submuestreo": "ninguno",
+      "limite": "limites_protocolo"
+    },
+    "autoencoder": {
+      "arquitectura": "conv_lyu",
+      "conv_lyu": {
+        "ventana": 40,
+        "filtros": 64,
+        "nucleo": 3,
+        "filtros_latentes": 128,
+        "lr": 0.00853432554832179,
+        "lote": 128,
+        "epocas_max": 100,
+        "paciencia": 10,
+        "mejora_min": 0.0,
+        "paso_ventanas_entrenamiento": 1
+      },
+      "denso_c00": {
+        "capas": [
+          32,
+          16
+        ],
+        "lr": 0.001,
+        "lote": 64,
+        "epocas_max": 200,
+        "paciencia": 15,
+        "mejora_min": 0.001
+      },
+      "simulaciones_lyu": "configs/referencias/lyu_simulaciones_3294bc4.csv"
+    },
+    "ablaciones": {
+      "unidad_replica": {
+        "diseno": "anidado",
+        "unidad": "replicate",
+        "grupos_prueba": "subsample_runs_disjunto"
+      },
+      "familia_holm": "por_factor",
+      "regla_equivalencia": "effect_test",
+      "metrica_principal": {
+        "factor1": "far",
+        "factor2": null,
+        "factor3": null,
+        "factor4": null
+      },
+      "estimanda_factor3": null,
+      "brazo_sucio_factor2": null,
+      "brazos_factor1": {
+        "limpio": "limites_protocolo",
+        "sucio_principal": "en_muestra_mismo_estimador",
+        "secundarios": [
+          "t2_f",
+          "t2_beta",
+          "spe_jackson",
+          "reservada_14"
+        ],
+        "estadisticos": [
+          "t2",
+          "spe"
+        ]
+      },
+      "brazos_factor1_kpca": {
+        "estadisticos": [
+          "spe"
+        ],
+        "secundarios": [
+          "reservada_14"
+        ]
+      },
+      "brazos_factor1_ae": {
+        "secundarios": [
+          "reservada_14"
+        ],
+        "descriptivos": [
+          "lyu_p98_65"
+        ]
+      }
+    },
+    "compromiso": {
+      "deteccion": {
+        "candidatos": [
+          {
+            "nombre": "pca",
+            "familia": 1
+          },
+          {
+            "nombre": "dpca",
+            "familia": 1
+          },
+          {
+            "nombre": "kpca",
+            "familia": 1
+          },
+          {
+            "nombre": "ae",
+            "familia": 3
+          }
+        ],
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [
+          {
+            "metrica": "far",
+            "operador": "<=",
+            "valor": 0.015
+          }
+        ],
+        "orden": [
+          {
+            "metrica": "exceso_far_gemela",
+            "direccion": "max",
+            "empate": "contrastes.delta.fdr"
+          },
+          {
+            "metrica": "retardo",
+            "direccion": "min",
+            "empate": "contrastes.delta.retardo_muestras"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      },
+      "diagnostico": {
+        "candidatos": [
+          {
+            "nombre": "rf",
+            "familia": 2
+          },
+          {
+            "nombre": "knn",
+            "familia": 2
+          },
+          {
+            "nombre": "svm",
+            "familia": 2
+          },
+          {
+            "nombre": "lstm",
+            "familia": 3
+          }
+        ],
+        "eliminacion": "frente_a_cualquiera_con_holm",
+        "restricciones": [],
+        "orden": [
+          {
+            "metrica": "macro_f1_rest",
+            "direccion": "max",
+            "empate": "contrastes.delta.macro_f1"
+          },
+          {
+            "metrica": "log10_inferencia_s",
+            "direccion": "min",
+            "empate": 1.0
+          }
+        ]
+      }
+    },
+    "coste": {
+      "maquina_referencia": "ASUS TUF F15, Intel Core i7-13620H, 16 GB, Windows 11, CPU",
+      "hilos_blas": 1,
+      "hilos_torch": 1,
+      "ajuste_incluye": "ajuste_y_calibracion",
+      "batch_size": 1,
+      "n_repeats_fit": 3,
+      "n_warmup_fit": 1,
+      "n_repeats_infer": 5,
+      "n_warmup_infer": 10,
+      "memoria_reportada": "ajuste_e_inferencia"
+    },
+    "robustez": {
+      "niveles_deteccion": null,
+      "niveles_diagnostico": {
+        "inicio": 1.0,
+        "fin": 10.0,
+        "paso": 0.1,
+        "n": 91
+      },
+      "tipo_ruido": "gaussian",
+      "variables": "all",
+      "sigma_s_de": "normales_entrenamiento_replica_ddof1",
+      "n_repeticiones": 1,
+      "numeros_comunes": true,
+      "metrica_deteccion": null,
+      "metrica_diagnostico": "eq3",
+      "limite": null,
+      "confianza": 0.99,
+      "semilla_diagnostico": "42 + r",
+      "agrupacion_ruido": [
+        "faultNumber",
+        "simulationRun"
+      ],
+      "modelos_diagnostico": [
+        "rf",
+        "knn",
+        "svm",
+        "lstm"
+      ]
+    },
+    "sensibilidad_ancho_kpca": {
+      "multiplos_mediana": [
+        0.25,
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "anchos_fijos": [
+        520.0
+      ],
+      "fdr": "ninguna"
+    },
+    "fallos_dificiles": [
+      3,
+      9,
+      15
+    ]
+  },
+  "config_files": [
+    {
+      "path": "configs/baseline.yaml",
+      "source": "explicit",
+      "sha256": "a20a0cebc76cc276ad32e02d4562b05d4de0ce7f8e4cc0c1f6d0f9d27d02b79b"
+    }
+  ],
+  "ids": {},
+  "inputs": [],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "c8c420a528f4c0f44b08e3dfa6e8734f3c96e231",
+    "tags": [
+      "v0.6.4"
+    ],
+    "dirty": false,
+    "untracked": 0,
+    "status": []
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "25.0.1",
+    "matplotlib_version": "3.11.0"
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "ram_total_bytes": 16788725760,
+    "python_version": "3.12.0",
+    "python_implementation": "CPython",
+    "numpy_version": "2.4.6",
+    "scipy_version": "1.18.0",
+    "pandas_version": "3.0.3",
+    "sklearn_version": "1.9.0",
+    "torch_version": "2.14.0+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.6.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.188.0"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 16,
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 16,
+        "version": "0.3.31.dev"
+      }
+    ],
+    "blas_threads": "openblas=16;openmp=16;openblas=16",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": 0.015625
+  },
+  "extra": {
+    "entradas": {
+      "confusion_0": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r1.csv",
+        "sha256": "0e85b1fb467156b863c8c3eb3676ce014e4059dffdd9349a609c9bb5fe8791fd"
+      },
+      "confusion_1": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r2.csv",
+        "sha256": "8d357ab0d8205079d928b40d93a1e8f0340da263d48c9d87e5c39e1521c2dc0f"
+      },
+      "confusion_2": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r3.csv",
+        "sha256": "e30f069ac80a30b13bbb4b4b2bb9bde3a6180c80bfabe516e8b202dd137b3e69"
+      },
+      "confusion_3": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r4.csv",
+        "sha256": "bb46198e10fa95d4650fd731194775d3ad640fca84950e5070d26f67d0a1d69d"
+      },
+      "confusion_4": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r5.csv",
+        "sha256": "e3a80dc19cce7870a78635708a23c9b206823891afe7130bf66fbee75cce0f5c"
+      },
+      "confusion_5": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r6.csv",
+        "sha256": "f8dc9eaa71ace42b580259fcca266b0ac6f4ea5bfce8bac311e9cce14678b10a"
+      },
+      "confusion_6": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r7.csv",
+        "sha256": "b2e51976a02d5d041ad2ae550f579c73b83434e66eb8b3939a68de8ad5d986a5"
+      },
+      "confusion_7": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_confusion_r8.csv",
+        "sha256": "d7a38f237f740d268e0d49d8ca5e27c5f1927855c07ce1942ae1782ce564160c"
+      },
+      "confusion_8": {
+        "path": "results\\raw\\K2_entradas\\OE2_confirmatorio_confusion_LSTM.csv",
+        "sha256": "73fe6341f8e5e9cd8f50d672283de161ece175e197a4786c1a6a3ab653d7555f"
+      },
+      "predicciones_0": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r1.csv.gz",
+        "sha256": "1f6f73e05aa9d534fee82d0b9d268b936f69aeef6f3a48e8bbe6e1e77fef4b92"
+      },
+      "predicciones_1": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r2.csv.gz",
+        "sha256": "a55772ee55927b12399153d1bfe53adbcfb5d15ea1980a6c8027f5d9d0be6f0c"
+      },
+      "predicciones_2": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r3.csv.gz",
+        "sha256": "c0c33e521c4e2ab9ee479a40bd70a2b032aa9672aafb38ece7060586387cbd11"
+      },
+      "predicciones_3": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r4.csv.gz",
+        "sha256": "f4df11c96505607fcd06853ac2f36198d8e4515f518b970b2d4806a216573462"
+      },
+      "predicciones_4": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r5.csv.gz",
+        "sha256": "706a34f79a7eae5cdcb822c20505fd219af998d69018a856904e3e7fc9de3046"
+      },
+      "predicciones_5": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r6.csv.gz",
+        "sha256": "565ab76dedb61dc91d5c1b5555bf8175aa52d2185b1f62ef8c81df2949174c71"
+      },
+      "predicciones_6": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r7.csv.gz",
+        "sha256": "f3da180696aa1b3fe39f07955ebc5b47893749245f23d58b0ccf0ce8413b4a36"
+      },
+      "predicciones_7": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K2_entradas\\oe2\\OE2_confirmatorio_predicciones_r8.csv.gz",
+        "sha256": "39f479318a7a9dc38d4c470c5eab4578b9c1490ed071c1db498683da271c0fb6"
+      },
+      "alarmas": {
+        "path": "~\\Documents\\Universidades\\UNIR\\TFM\\tfm-fdd-core\\tfm-fdd-core\\results\\raw\\K1\\K1_alarmas_kpca.csv.gz",
+        "sha256": "a45f51b698f67c1107721468fbb7a96dcc3a54e3a6d87cf0fa522ced5ef9b0c5"
+      },
+      "coste": {
+        "path": "results\\summary\\C2_con_lstm\\C2_coste_diagnostico.csv",
+        "sha256": "0ab0852bcd7d2d5b2538a49713feac14ae40b5c69c2c1b197aebc3d2492c6287"
+      }
+    },
+    "ensayo": false
+  }
+}

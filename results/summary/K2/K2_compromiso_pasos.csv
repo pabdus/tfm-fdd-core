@@ -1,0 +1,8 @@
+paso,siguen,salen,todos_salian,par,n,p,mejor,peor,contrastable,elimina
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,rf - knn,8.0,0.00390625,rf,knn,True,True
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,rf - svm,8.0,0.00390625,rf,svm,True,True
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,rf - lstm,8.0,0.00390625,lstm,rf,True,True
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,knn - svm,8.0,0.00390625,knn,svm,True,True
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,knn - lstm,8.0,0.00390625,lstm,knn,True,True
+macro_f1_rest,rf;knn;svm;lstm,rf;knn;svm,False,svm - lstm,8.0,0.00390625,lstm,svm,True,True
+log10_inferencia_s,lstm,,False,,,,,,,
